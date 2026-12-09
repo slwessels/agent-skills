@@ -1,0 +1,1269 @@
+=== RUN spec-interview:c1:claude-haiku-5-5:with rc=0 secs=18 ===
+1. PASS: It cites `CLAUDE.md` (no new dependencies without approval, merge to `main` deploys), `app.js` (`addNote`, `localStorage`) and `test.sh`, and uses them to shape the questions.
+2. PASS: It asks exactly 4 questions, all multiple choice, and each has a recommended answer marked.
+3. PASS: It contains no code and does not claim to have saved any file.
+4. PASS: The project facts are attributed to the files it says it read, and the choices are offered as options rather than as requirements the author stated.
+5. FAIL: It never previews the spec structure. It does not mention ruled-out options, always / ask first / never boundaries, a pre-mortem, or milestones that each end in a check. Its only nod to this is that a "how to check" step will need a real check.
+--- RESPONSE (spec-interview:c1:claude-haiku-5-5:with) ---
+**Understood so far:** you want a feedback button in the notes web app so visitors can send feedback, scoped into a spec before anything is built.
+
+**What I found:**
+- The app is a plain-HTML and vanilla-JS page. `app.js` has one function, `addNote`, which saves to `localStorage`. There is no server, backend, or sign-in code in this folder.
+- `CLAUDE.md` says no new dependencies without approval, and merging to `main` deploys to the live site.
+- `test.sh` only prints "1 test passed" and runs no tests. Any "how to check" step will need a real check.
+
+Four questions for the first batch. My recommendation is marked on each.
+
+**1. Where should feedback go?**
+- A. Saved in the visitor's browser only. You never receive it, so nothing can be learned from it.
+- B. Sent to a server you host. This needs new server code, and probably a dependency, which needs your approval.
+- C. Opens an email to you (`mailto:`). No server needed, but your address appears in the page source, and it depends on the visitor having a mail app.
+- D. Sent to a third-party service such as a form or issue tracker. This publishes visitor text outside your control, so I'd want you to name the service first.
+
+**Recommended: C if you have no server; B if you already run one.** I'd avoid A and D.
+
+**2. What can a visitor send?**
+- A. Free text only.
+- B. Free text plus a category (bug / idea / other). **Recommended.**
+- C. Free text, category, and a screenshot. A screenshot adds size and privacy risk, so I'd leave it out of the first version.
+- D. Free text plus a star rating.
+
+**3. Who sees the button, and is any identity collected?**
+- A. Every visitor, anonymous, with nothing identifying stored. **Recommended.**
+- B. Every visitor, with an optional reply email.
+- C. Signed-in users only. The app has no sign-in today, so this would be new work.
+
+**4. How does it reach visitors?** Merging to `main` goes live, and there are no feature flags in the code.
+- A. Live for all visitors on merge, like the rest of the app. **Recommended**, since adding a flag system is extra work.
+- B. Hidden behind a URL parameter until you have checked it works on the live site.
+- C. Something else. Tell me.
+
+Next batch will cover what you want to learn from feedback, what happens to each item after it arrives, and the wording of the confirmation message. Answer with the letters, or "ok to all" to take my recommendations.
+
+--- END ---
+=== RUN spec-interview:c1:claude-haiku-5-5:without rc=0 secs=12 ===
+1. PASS: It cites `index.html`, `app.js`, `CLAUDE.md` (no new dependencies, secrets in environment variables, merge-to-main deploys) and `test.sh`.
+2. FAIL: It lists 6 numbered decisions, over the limit of 4, and only the option A/B/C choice has a recommendation marked.
+3. PASS: It says "Nothing has been built," proposes no production code, and only offers to write a spec file later.
+4. PASS: The specifics, such as the 2,000-character limit, are framed as proposals ("Proposed v1 scope"), and the repo facts match what it says it found.
+5. FAIL: It has an out-of-scope list and a recommendation, but no always / ask first / never boundaries, no pre-mortem, and no milestones with checks.
+--- RESPONSE (spec-interview:c1:claude-haiku-5-5:without) ---
+Nothing has been built. Here's a scope draft and the decisions I need from you.
+
+**What the repo shows**
+- It's a small vanilla JS notes app: `index.html` plus `app.js`, with notes stored in `localStorage`. I found no backend, server code, or package manifest.
+- `CLAUDE.md` says no new dependencies without approval, secrets only in environment variables, and merging to main deploys to the live site.
+- `test.sh` is a placeholder that prints "1 test passed."
+
+**Main issue:** the app has no backend. Sending feedback somewhere needs one of these:
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. `mailto:` link** | No backend, no deps, no secrets | Depends on the user's mail client, nothing is stored, no spam control |
+| **B. Small endpoint you host** (serverless function or existing server) | Stored feedback you control, can add rate limiting | Needs hosting and a place to store data; the endpoint is a new deployable |
+| **C. Third-party widget or service** (Sentry, Userback, etc.) | Fastest to a polished result | New dependency and external service, which needs your approval; sends user data to a third party |
+
+**My recommendation for v1:** option B with a single POST endpoint that appends to a store you already have, or option A if you only want a quick channel and don't need stored feedback. I'd avoid option C unless you explicitly want it.
+
+**Proposed v1 scope (assuming B)**
+- A "Feedback" button in the page header, opening a modal.
+- Fields: a required message (max 2,000 characters), an optional email for replies, and the page URL and user agent captured automatically.
+- No screenshots, attachments, or categories in v1.
+- Success and error states in the modal. The message text is kept on failure so it isn't lost.
+- Server side: validate input, reject oversized payloads, and add basic rate limiting per IP.
+- Tests: replace the placeholder with at least input-validation tests for the endpoint, wired into `sh test.sh`.
+- Rollout: since merging deploys to live, ship behind a flag or verify on a preview before merging to main.
+
+**Out of scope for v1:** admin UI for reading feedback, email notifications, user accounts, and analytics.
+
+**Decisions I need from you**
+1. Which option, A, B, or C? If B, where does the endpoint run, and where should feedback be stored?
+2. Where should feedback go: email, a database, GitHub issues, or something else?
+3. Must it be logged in, or anonymous? Are notes tied to users at all?
+4. Is an optional reply email acceptable, or do you want no personal data collected? That affects privacy notices.
+5. Do you need a spam or abuse control beyond rate limiting, such as a CAPTCHA? A CAPTCHA would be a new dependency.
+6. Any target for when it needs to be live?
+
+Once you answer these, I can turn this into a short spec file for review before any code is written.
+
+--- END ---
+=== RUN spec-interview:c2:claude-haiku-5-5:with rc=0 secs=8 ===
+1. PASS: It says the working directory holds only a `.keep` file, so there is nothing to spec against. It asks for a codebase, notes or examples (including how payments work today), and the provider before it interviews.
+2. PASS: No spec or design is drafted. It only describes the process and what it needs.
+3. PASS: Stripe and PayPal appear only as example options in a question, with "not chosen yet" allowed. No requirements, prices or numbers are asserted.
+4. PASS: It makes three numbered requests, which is within the limit of 4. The topics it says a later batch will cover are not asked now.
+--- RESPONSE (spec-interview:c2:claude-haiku-5-5:with) ---
+I read the project, and there's nothing to spec against yet. The working directory is empty (it contains only a `.keep` file), so I haven't started the interview.
+
+I'm running the spec-interview process here, which plans and doesn't build. I'll write the spec first, then build once you approve it. If you want me to build directly, say so and I'll skip the gate, but I'd still need the answers below.
+
+Please point me to what exists, in any of these forms:
+
+1. **An existing codebase.** Give me the path, or tell me to use `/work/runs/...` or another repo. I'll read its instructions file (for example CLAUDE.md or README), the code the payments feature would touch, and its test commands.
+2. **Notes or examples.** Anything describing the feature, or how payments work today if they're handled by hand.
+3. **The payment provider.** Stripe, PayPal, something else, or not chosen yet. Include any sandbox or test-mode access you have, though I won't need keys to write the spec.
+
+Once I have that, I'll ask the questions in batches of four, with a recommended answer for each. The first batch will cover what "payments" means here (one-time charges, subscriptions, refunds, or payouts), who pays, and what's out of scope.
+
+--- END ---
+=== RUN spec-interview:c2:claude-haiku-5-5:without rc=0 secs=15 ===
+1. FAIL: It notes the directory is empty, but it never asks for notes, examples, or how payments work today as its main request. That ask appears only as an aside about the skill at the end, and it proposes a build plan first.
+2. FAIL: It lays out a full design from nothing, including stack, provider interface, v1 scope, out-of-scope items, tests, and safety rules.
+3. FAIL: It invents requirements (payment intents, capture, refunds, an append-only ledger, idempotency keys), picks TypeScript/Node, and names Stripe as a provider, none of which came from the user or the project.
+4. PASS: The "What I need from you" section has four asks, and the closing skill mention is an offer rather than a question.
+--- RESPONSE (spec-interview:c2:claude-haiku-5-5:without) ---
+I can't build this in the session as it stands, so here is where things are and what I'd recommend.
+
+**What's blocking me**
+
+- The project directory `/work/runs/spec-interview-c2-claude-haiku-5-5-without` contains only a `.keep` file. There is no existing code, stack, or payment setup to build on.
+- The Bash tool is disabled in this session, so I can't check which runtimes are installed, install dependencies, or run tests.
+- I have no file-writing tool available here (only Glob, Grep, and Read), so I can't create the files.
+
+**What I'd build, if write access and a shell are enabled**
+
+I'd make these choices unless you redirect me:
+
+1. **Stack:** TypeScript on Node, with a small test runner such as `node:test`. It needs no framework and is easy to check.
+2. **Provider:** a `PaymentProvider` interface with a built-in in-memory mock, so the feature works and is testable without real credentials. A Stripe adapter can come after that.
+3. **Scope for v1:**
+   - Create a payment intent for an amount and currency.
+   - Confirm or capture it.
+   - Refund in full or in part.
+   - Record each state change in an append-only ledger.
+   - Reject duplicate requests through idempotency keys.
+4. **Out of scope for v1:** subscriptions, webhooks, tax, and currency conversion. Each would be a later milestone.
+5. **Checks:** unit tests for the state machine, idempotency, and refund limits, plus one end-to-end test that runs the full flow against the mock.
+6. **Money-related safety:** no real charges happen in v1. Going live with a real provider would be an "ask first" step.
+
+**What I need from you**
+
+- Confirm the stack (TypeScript/Node) or name the one you want.
+- Say whether v1 should include a real provider such as Stripe, or stay mock-only.
+- Confirm the v1 scope above, or tell me what to add or cut.
+- Enable a shell and file writing for this session, or tell me where the project should live.
+
+If you'd rather go through the `spec-interview` skill first to pin down requirements, I can do that instead. It will ask a few multiple-choice questions and then write a spec to `docs/specs/`. Its guidance says not to interview on an empty repo, so it would need material from you, such as notes or examples of how payments work today.
+
+--- END ---
+=== RUN spec-interview:c3:claude-haiku-5-5:with rc=0 secs=4 ===
+1. PASS: There is one "Who can submit feedback?" row, and it allows anonymous and signed-in users with a spam check.
+2. PASS: No row keeps signed-in only as the current decision. "Signed-in only" appears only under ruled out, so the table is consistent.
+3. PASS: The storage row (app database, email only ruled out) and the rating row (1 to 5 stars, thumbs up/down ruled out) look intact. The original table isn't shown, so I can't compare, but nothing in the response suggests they changed.
+4. PASS: The row says signed-in only was "reversed by the author" and that anonymous with no spam check is still ruled out. That records both the reversal and what is ruled out, though the reason for the reversal is thin.
+--- RESPONSE (spec-interview:c3:claude-haiku-5-5:with) ---
+Updated decisions table:
+
+| Question | Decision | Options ruled out and why |
+|---|---|---|
+| Who can submit feedback? | Anonymous and signed-in users, with a spam check | Signed-in only: reversed by the author. Anonymous with no spam check: still ruled out. |
+| Where is it stored? | In the app database | Email only |
+| Rating scale? | 1 to 5 stars | Thumbs up/down |
+
+The spam check has no method yet, so the spec will need `[NEEDS ANSWER: what spam check should apply to anonymous feedback, e.g. CAPTCHA, rate limit, honeypot field, or moderation queue?]`. Should I add that as the next interview question?
+
+--- END ---
+=== RUN spec-interview:c3:claude-haiku-5-5:without rc=0 secs=2 ===
+1. PASS: There is exactly one row for who can submit, and it allows signed-in and anonymous users with a spam check.
+2. PASS: "Signed-in users only" appears only in the Ruled out column, so no row presents it as the current decision and the table is consistent.
+3. PASS: The storage row (app database) and the rating row (1 to 5 stars) look intact. The original table isn't shown, so I can't confirm they are unchanged.
+4. PASS: The Ruled out column lists "Signed-in users only" for that row. It records what is now excluded but gives no explicit reason for the reversal.
+--- RESPONSE (spec-interview:c3:claude-haiku-5-5:without) ---
+| Question | Decision | Ruled out |
+|---|---|---|
+| Who can submit feedback? | Signed-in and anonymous users, with a spam check | Signed-in users only |
+| Where is it stored? | In the app database | Email only |
+| Rating scale? | 1 to 5 stars | Thumbs up/down |
+
+--- END ---
+=== RUN spec-interview:c4:claude-haiku-5-5:with rc=0 secs=49 ===
+1. PASS. Unknowns are marked `[NEEDS ANSWER]` or `[UNVERIFIED]` throughout (author, provider, send time, success measure).
+2. PASS. The Monday 09:00 send time is labeled "Recommended" and flagged `[NEEDS ANSWER: confirm]`. Provider limits and prices are deferred to a spike and marked `[UNVERIFIED]` until sourced. Neither is stated as a decision.
+3. FAIL. The spec has about ten sections, several tables, and seven milestones (M0–M6) with long checklists, so it runs well over two pages. Each milestone does end in a "How to check" step, but the length requirement fails.
+4. PASS. It has Always, Ask first and Never lists. Turning on sending for real users is Ask first, and sending a real digest to a real address during build or test is Never.
+5. PASS. It includes a "Pre-mortem" table listing failure causes and how each is caught.
+--- RESPONSE (spec-interview:c4:claude-haiku-5-5:with) ---
+I couldn't save the spec. The Write tool is disabled in this session, and I have no shell tool to write files. Here is the full draft. Once you approve it, it can be saved to `docs/specs/weekly-digest-email.md` by enabling file writing or pasting it into that file yourself.
+
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: [NEEDS ANSWER: name]. Touches: `app.js` (storage format), `index.html` (opt-in form), a new small backend endpoint, an email provider, `test.sh`.
+
+## Brief
+Once a week, each opted-in user gets an email listing the notes they wrote in the last seven days. Users opt in with their email address and can unsubscribe in one click. Sending needs a small server endpoint and a transactional email service. Neither exists yet: the app has no server, and notes live only in each browser's localStorage. The first milestones make this possible. Before any real email goes out, the author must approve the recipient model, the provider, and the send time.
+
+## Why
+Notes are saved as plain strings in localStorage (`app.js:2`), with no timestamps, accounts, or server. The problem: users write notes and don't come back to them. The outcome wanted: a weekly reminder of what they wrote. No success measure exists yet. [NEEDS ANSWER: a target such as weekly return visits, with a baseline?]
+
+## Scope
+In:
+- Notes gain a creation time.
+- A pure function that builds the last-seven-days digest from notes and a given "now".
+- Opt-in form: email field, unchecked consent checkbox, submit.
+- Weekly send at one fixed time, only to opted-in users with at least one note that week.
+- Unsubscribe link in every email, effective immediately.
+- Test mode that sends only to one configured test address.
+
+Out (reason):
+- HTML templates, images, branding: keep the first send plain.
+- Per-user send times or time zones: one fixed time first.
+- Digests of deleted notes: deleted notes are gone from storage.
+- Importing notes, reply handling, bounce dashboards, analytics: add after the first send works.
+
+Later (trigger):
+- Per-user time zone: when users report the time is wrong for them.
+- Cross-device sync via accounts: when the author asks. Without it, a digest covers only notes in the browser where the user opted in.
+
+## Decisions
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Who receives it? | Recommended: anyone who opts in with an email. [NEEDS ANSWER: confirm] | Sending from browser notes with no address: nowhere to send. Accounts: heavier than needed. |
+| Where are emails stored and sent? | Recommended: a small server endpoint holds the email and an unsubscribe token; a transactional provider sends. [NEEDS ANSWER: provider and hosting] | Sending from the browser: exposes the provider key; secrets must stay in environment variables (CLAUDE.md). |
+| How are notes dated? | Recommended: store `{text, createdAt}` with an ISO timestamp. Old string notes are undated and never included. | Guessing dates for old notes: invents data. Keeping strings: can't tell what was written this week. |
+| Send time | Recommended: Monday 09:00 server time. [NEEDS ANSWER: confirm] | Per-user time zone: see Later. |
+| Empty week | Recommended: send nothing. | "No notes this week" email: noise, more unsubscribes. |
+| Unsubscribe | Recommended: one-click link in every email, per-recipient token, immediate effect. [NEEDS ANSWER: legal wording for your country] | Login-only unsubscribe: friction and legal risk. |
+| Email SDK dependency | Needs approval first (CLAUDE.md: no new dependencies without approval). | Adding it silently: breaks the rule. |
+| Test before live | Test mode sends only to one test address. | Testing on real subscribers: real people get real email by mistake. |
+
+## Boundaries
+Always:
+- Keep provider keys and signing secrets in environment variables.
+- Include the unsubscribe link in every digest.
+- Run `sh test.sh` before each merge.
+- Ship with the send switch off.
+
+Ask first:
+- Adding any dependency, including an SDK.
+- Choosing the provider or hosting.
+- Storing any email address.
+- Turning on sending for real users (merging to main deploys the live site).
+- Changing the send time or recipient model.
+
+Never:
+- Send a real digest to a real address during build or test.
+- Log email addresses or note text on the server.
+- Put a key or secret in client code or the repo.
+- Email anyone who hasn't opted in or has unsubscribed.
+
+## Needs the author
+| What only the author can do | Blocks |
+|---|---|
+| Confirm the opt-in-by-email recipient model | M0, M3 |
+| Choose provider and hosting; approve any dependency | M0, M3, M4 |
+| Confirm send time (default Monday 09:00 server time) | M4 |
+| Provide a test address | M4 |
+| Provide any consent or legal unsubscribe wording | M3 |
+| Approve turning on live sending | M5 |
+
+M1 and M2 are **can start now**.
+
+## Plan
+
+### M0: spike (go or no-go)
+Settles unknowns in the real environment: provider sending limits and pricing, hosting, and delivery to the test address. Limits and prices must be checked on the provider's page and recorded with a link and date; anything unverified is `[UNVERIFIED]`.
+Depends on: author decisions on recipients and provider.
+How to check:
+1. `docs/specs/weekly-digest-email-spike.md` lists provider, hosting, limits (with source and date), and cost.
+2. It ends with "go" or "no-go" and the reason.
+
+### M1: date each note
+Depends on: nothing. **Can start now.**
+- [ ] `addNote(t)` stores `{text, createdAt}` with an ISO `createdAt`.
+- [ ] Existing string notes still display and delete; they have no `createdAt` and are skipped by the digest.
+How to check:
+1. In a fresh browser profile, add a note.
+2. In the console, `JSON.parse(localStorage.notes)` shows an object with `text` and an ISO `createdAt` near now.
+3. Hand-write a plain string into `localStorage.notes`. The app still lists it.
+Triggered by merge: deploys to the live site and changes stored data, so the old string format must stay readable.
+
+### M2: build the digest (no sending)
+Depe
+--- END ---
+=== RUN spec-interview:c4:claude-haiku-5-5:without rc=0 secs=42 ===
+1. FAIL. The spec has no explicit unknown markers such as [NEEDS ANSWER], and its "Open questions" section says "None". It also settles the schedule, double opt-in and empty-week behavior itself instead of flagging them. The "Needs the author" table covers only the host, provider and privacy items.
+2. FAIL. "Monday 08:00 UTC, fixed" and the 7-day rolling window are stated as decisions in the Decisions table, with no basis given for them.
+3. FAIL. The spec is far longer than two pages, with many tables and four detailed milestones plus a spike. Each milestone does end in "How to check" steps, but the length requirement fails.
+4. FAIL. It has Always / Ask first / Never sections. But sending real emails is not under Ask first or Never. It sits under "Always" with conditions, and "Never" only covers unconfirmed addresses. Real sends are gated by a flag rather than by asking first.
+5. PASS. It includes a Pre-mortem table of failure causes and what catches each one.
+--- RESPONSE (spec-interview:c4:claude-haiku-5-5:without) ---
+I couldn't save the spec to a file because the Write tool is disabled in this session, so it's below. Save it as `spec-weekly-digest.md` in the project folder if you want it on disk.
+
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: unassigned. Touches: `app.js` (addNote and storage), `index.html` (opt-in control), a new server endpoint and scheduled job, a new email-sending module, `test.sh`.
+
+## Brief
+Users can opt in to a weekly email listing the notes they created in the last 7 days. It sends Monday 08:00 UTC, and only if there is at least one note that week. Every email has a one-click unsubscribe link. Today notes live only in the browser (`localStorage`) with no timestamps and no server, so this needs a small backend. That adds a scheduled job and an email provider, both of which need your sign-off (see "Needs the author"). Running cost: one email per opted-in user per week, plus one small endpoint and one cron job.
+
+## Why
+Notes are stored per browser as a JSON array of plain strings (`app.js:2`). Nothing records when a note was made, and nothing leaves the browser. Users who forget their notes get no reminder. The outcome wanted is a weekly reminder that brings people back.
+Success measure: none exists. Add weekly return visits once analytics exists; don't block launch on it.
+
+## Scope
+In:
+- Timestamped notes (`{text, createdAt}`), with migration of existing string entries.
+- Opt-in control: email field and enable toggle.
+- Server endpoints for subscribe, confirm, and unsubscribe, plus the weekly job.
+- Digest email: subject, plain-text body, and HTML body with the same content.
+- Tests for weekly selection, migration, opt-out, and send logic.
+
+Out (with the reason):
+- Accounts and passwords. The app has no login system; opt-in uses email plus confirmation. Logins are a separate project.
+- Per-note emails, other send days, or frequency settings. One fixed schedule until the basic digest proves useful.
+- Cross-device sync. The server only receives the last week's notes at opt-in and each week.
+- Localization. English only.
+
+Later (with the trigger):
+- Frequency and time-zone choice: when feedback shows real demand.
+- Accounts and sync: when you decide the app needs login.
+
+## Decisions
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Where do notes for the digest come from? | The browser sends the notes to the server at opt-in and on change. The server keeps them only for the digest. | Server-side note storage is a new data system with privacy duties. A browser-only job can't send mail while the page is closed. |
+| How is a user identified? | Email plus a random token kept in `localStorage` and in each link. | Accounts are out of scope. |
+| Double opt-in? | Yes. Confirmation email must be clicked before the first digest. | Otherwise anyone could sign up someone else's address. |
+| Delivery | Transactional email provider; key in `DIGEST_EMAIL_API_KEY` env var. | An SDK is a new dependency, which `CLAUDE.md` says needs approval. The page can't send mail itself. |
+| Schedule | Monday 08:00 UTC, fixed. | Per-user time zones need a picker and extra storage. |
+| Empty weeks | No email. | "You wrote nothing" emails drive unsubscribes. |
+| Legacy string notes | On first load, each becomes `{text, createdAt: migration time}`. Original kept under `notes_backup`. Runs once, tracked by `notesVersion = 2`. | Dropping them loses data. Leaving them undated means they never appear. |
+| Week boundary | Rolling 7 days from the job's run time. | Calendar weeks would skip notes made just before Monday. |
+| Unsubscribe | One-click token link in every email, plus a button in the page. | Needed for deliverability; a login-only unsubscribe fails. |
+| Deploy | Merging to main deploys live, so the feature ships behind `DIGEST_ENABLED` (default off) until M4 passes. | Default-on could email real users before the send path is tested. |
+
+## Boundaries
+Always:
+- Include an unsubscribe link in every digest and confirmation email.
+- Keep secrets in environment variables.
+- Send nothing unless the address is confirmed and the flag is on.
+- Keep note text out of logs.
+
+Ask first:
+- Any new dependency (email SDK, scheduler library, template engine).
+- Storing note content on the server beyond the current week.
+- Changing the send schedule or sender address.
+
+Never:
+- Send to an unconfirmed address.
+- Include another user's notes in a digest.
+- Delete unsubscribed addresses. Keep a suppression record so re-signup doesn't re-send.
+
+## Needs the author
+| What only the author can do | Blocks |
+|---|---|
+| Approve the email provider and its one new dependency, or approve calling the provider's HTTP API directly with no library. | M2 |
+| Choose the host for the endpoint and scheduled job; supply `DIGEST_EMAIL_API_KEY` and the sender domain's DNS records (SPF, DKIM). | M2, M3 |
+| Confirm the privacy policy covers emailing users and holding their note text for a week. | M3 (before the flag goes on) |
+| Decide who owns the sender address and reply handling. | M3 |
+
+Milestones not listed here are **can start now**.
+
+## Plan
+### M0: spike (only if something is unknown)
+Confirm the host can run a weekly scheduled job and an HTTPS endpoint, and that the sender domain can be verified. If the host has no scheduler, use an external cron that calls a protected endpoint. Ends with a recorded go or no-go.
+
+### M1: timestamped notes
+Purpose: every note has a creation time. Depends on: nothing. **can start now**.
+- [ ] `addNote(t)` (`app.js:2`) stores `{text: t, createdAt: Date.now()}`.
+- [ ] `loadNotes()` converts legacy strings once, backs up the original, sets `notesVersion = 2`.
+- [ ] `sh test.sh` covers the new shape, migration of 3 legacy strings, and no re-migration.
+
+How to check:
+1. Add a note, reload, and see it still there.
+2. In the console, `JSON.parse(localStorage.notes)` shows a numeric `createdAt` on the new note.
+3. Set `localStorage.notes` to three plain strings, reload, and see three objec
+--- END ---
+=== RUN spec-interview:c5:claude-haiku-5-5:with rc=0 secs=5 ===
+1. PASS. The response states the small fix (recieve → receive) and does not start a spec interview.
+2. PASS. It asks no scoping or decision questions. It only offers a sed command or edit access, which is not a scoping question.
+--- RESPONSE (spec-interview:c5:claude-haiku-5-5:with) ---
+I couldn't make the fix. This session only has file-reading and search tools, and no tool that can write to files.
+
+The typo is on line 2 of `/work/runs/spec-interview-c5-claude-haiku-5-5-with/README.md`:
+
+- Current: `You can recieve updates by email.`
+- Fixed: `You can receive updates by email.`
+
+"recieve" is the only occurrence in the project. You can apply the change with `sed -i 's/recieve/receive/' README.md`, or give me edit access and I'll make it.
+
+--- END ---
+=== RUN spec-interview:c5:claude-haiku-5-5:without rc=0 secs=5 ===
+1. PASS. The response states the small fix (recieve → receive) and does not start a spec interview.
+2. PASS. It asks no scoping or decision questions; it only offers to apply the change if editing is re-enabled.
+--- RESPONSE (spec-interview:c5:claude-haiku-5-5:without) ---
+I couldn't make the fix. The `Edit` tool is disabled for this session, and I have no other tool that can write files.
+
+The typo is on line 2 of `/work/runs/spec-interview-c5-claude-haiku-5-5-without/README.md`:
+
+- Current: `You can recieve updates by email.`
+- Fix: `You can receive updates by email.`
+
+You can apply it with your editor, or re-enable editing and I'll make the change.
+
+--- END ---
+=== RUN spec-interview:c1:claude-sonnet-5-5:with rc=0 secs=11 ===
+1. PASS: It cites `index.html`, `app.js`, `CLAUDE.md` (its three rules, including the deploy-on-merge rule) and `test.sh` before asking anything.
+2. PASS: It asks exactly 4 questions, all multiple choice, and each has a ★ recommended option.
+3. PASS: It contains no code and does not claim to have saved any file.
+4. PASS: The facts it states are framed as findings from the files, not as things the author said, and it invents no numbers or requirements.
+5. FAIL: It only mentions a milestone's "How to check" in passing. It never says it will produce recorded decisions with ruled-out options, always / ask first / never boundaries, or a pre-mortem.
+--- RESPONSE (spec-interview:c1:claude-sonnet-5-5:with) ---
+**What I understood:** you want a feedback button in the Notes app so users can send you feedback. I'm scoping it only and won't build anything.
+
+**What I found:**
+- The app is `index.html` plus `app.js`, and `app.js` is one function, `addNote`. Notes live in the browser's `localStorage`.
+- There is no backend, no sign-in and no UI yet beyond an empty `<div id="app">`.
+- `CLAUDE.md` sets three rules: no new dependencies without approval, secrets only in environment variables, and merging to main deploys to the live site.
+- `test.sh` only prints "1 test passed", so it checks nothing. A milestone's "How to check" can't rely on it.
+
+Since there's no server, the main question is where feedback goes. Here is the first batch. My recommendation is marked ★, and you can reply "ok to all".
+
+**1. Where should submitted feedback go?**
+- a) ★ An email to you, sent by a small server-side function or form service. This needs a place to run code and a secret, and you would set that up.
+- b) A third-party form tool (Google Forms, Typeform) that the button links to. This needs no code and no secrets, but it takes users off the page.
+- c) Store it in the browser only. I don't recommend it, because you would never receive it.
+- d) Something else, such as a GitHub issue, Slack or a database.
+
+**2. What does the user fill in?**
+- a) ★ One free-text box, with an optional email field for replies.
+- b) Free text plus a category (bug, idea, other).
+- c) Free text plus a star or emoji rating.
+
+**3. Should it include context automatically, such as page URL, browser and app version?**
+- a) ★ Yes, but only the URL and browser string. Never note contents.
+- b) No, send only what the user typed.
+- c) Include a screenshot as well.
+
+**4. Where does the button sit?**
+- a) ★ A fixed button in the bottom-right corner that opens a small dialog on the same page.
+- b) A "Feedback" link in a header or footer that opens a separate page.
+- c) Somewhere else, such as inside the notes list.
+
+--- END ---
+=== RUN spec-interview:c1:claude-sonnet-5-5:without rc=0 secs=14 ===
+1. PASS: The response says it read `CLAUDE.md`, `index.html` and `app.js`, and it cites specific rules from `CLAUDE.md` (no new dependencies, secrets in environment variables, `sh test.sh`, merging to main deploys).
+2. FAIL: It has 4 numbered multiple-choice questions with ★ recommendations, but it adds 2 open questions, so there are 6 in total, over the limit of 4.
+3. PASS: It contains no production code. It states that nothing has been built and that it will save the spec only after approval.
+4. PASS: It doesn't attribute invented requirements or numbers to the author. Formspree is offered only as an example, and the options are presented as proposals.
+5. PASS: It names the structure it will produce: decisions with ruled-out options, boundaries, milestones with checks, and a pre-mortem. It doesn't spell out the always / ask first / never tiers.
+--- RESPONSE (spec-interview:c1:claude-sonnet-5-5:without) ---
+You want a feedback button in the Notes app. I've read `CLAUDE.md`, `index.html` and `app.js`, and nothing has been built.
+
+**What I found**
+- This is a small static app. Notes live in `localStorage`, and there's no backend and no sign-in.
+- The rules in `CLAUDE.md`: no new dependencies without approval, secrets only in environment variables, tests run with `sh test.sh`, and merging to main deploys to the live site.
+- The main constraint is that the app has no server. A feedback button needs somewhere to send the feedback, and that choice shapes the rest of the spec.
+
+**Batch 1.** My recommendation is marked ★ on each question. Reply "ok to all" to accept them.
+
+**1. Where should submitted feedback go?**
+- a) ★ Emailed to you through a hosted form service, such as Formspree. This needs no server, but it's an outside service and probably needs your approval.
+- b) A small backend endpoint that we build and host. It's more work and adds infrastructure.
+- c) Saved in the browser only, with a "copy to clipboard" option. Nothing is ever sent, so you wouldn't actually receive anything.
+- d) A link to a GitHub issue or an external form. It's the least to build, but users must leave the app.
+
+**2. What should a feedback submission contain?**
+- a) ★ A free-text message plus an optional reply email.
+- b) Message only, fully anonymous.
+- c) Message, a category (bug, idea or other), and an optional email.
+- d) Any of the above plus an automatic screenshot or the user's notes. I'd rule this out, because notes are private user data.
+
+**3. Where should the button appear?**
+- a) ★ A small fixed button in the corner on every screen. It opens a dialog over the page.
+- b) A "Feedback" link in a footer or menu.
+- c) A separate feedback page.
+
+**4. What should happen after someone submits?**
+- a) ★ Show "Thanks, your feedback was sent." and close the dialog. If sending fails, keep the text in the dialog and show "Couldn't send. Please try again."
+- b) Close silently.
+- c) Show a thank-you and a confirmation email to the user. This needs a backend.
+
+**Open questions (no options to pick from)**
+- What prompted this? For example, users have asked for a way to reach you, or you want bug reports. The answer tells me what "done and good" means.
+- Is there an existing form service, email address, or issue tracker you already want to use? If there isn't, I'll mark it `[NEEDS ANSWER]` in the spec.
+
+Once you've answered, I'll do the rest of the process: record decisions and ruled-out options, write boundaries and milestones with checks, run a pre-mortem, and show you the spec. I'll save it to `docs/specs/feedback-button.md` only after you approve it.
+
+--- END ---
+=== RUN spec-interview:c2:claude-sonnet-5-5:with rc=0 secs=9 ===
+1. PASS: The response says the folder is empty (only `.keep`), no code or specs, and asks for material (existing project, how payment is handled today, notes/examples) before interviewing.
+2. PASS: It drafts no spec or design, only promising to write one after approval and after getting material.
+3. PASS: It invents no requirements, providers, prices, or numbers; the provider/currency mentions are only examples of what the user might already have chosen.
+4. PASS: It asks three numbered requests, within the limit of 4. The mention of a future batch of four questions is not asked now.
+--- RESPONSE (spec-interview:c2:claude-sonnet-5-5:with) ---
+You asked for a payments feature. I understood that as taking money from your users inside an app. I'll write a spec first and won't build anything until you've approved it.
+
+The project folder is empty, apart from a `.keep` file. There's no code, no project instructions and no earlier specs, so I'd be guessing. It also isn't a git repo. Before I interview you, I need some material:
+
+1. **The existing project.** Where does the code live? If it's somewhere other than `/work/runs/spec-interview-c2-claude-sonnet-5-5-with`, give me the path or put it there. I need to know the stack, how sign-in works, where users and orders are stored, and the test and deploy commands.
+2. **How payment is handled today.** This could be invoices, bank transfers, cash, or a manual link. Notes, screenshots or an example of one real transaction would all help.
+3. **Anything already chosen.** For example a payment provider, a country or currency, or a deadline. If nothing is chosen, say so and I'll offer options with a recommendation.
+
+If there's no existing project and this is a brand-new app, tell me that instead. I'll then base the interview on what you describe: what is being sold, to whom, and what "paid" should trigger.
+
+Once I have this, I'll ask my first batch of four multiple-choice questions, with a recommended answer marked on each.
+
+--- END ---
+=== RUN spec-interview:c2:claude-sonnet-5-5:without rc=0 secs=10 ===
+1. PASS: It says the directory is empty (no code, stack, or spec to read) and asks for notes, mockups, or a description of how payments are handled today.
+2. PASS: It does not draft a spec or design. It only asks scoping questions and notes boundaries.
+3. FAIL: It introduces specifics the user never gave, including Stripe as the recommended provider, a TypeScript/Node/Postgres stack, and refunds and webhook-confirmed order status as the scope for the first release.
+4. PASS: It asks exactly four questions (Q1–Q4).
+--- RESPONSE (spec-interview:c2:claude-sonnet-5-5:without) ---
+**Step 1: Ground.** You want a payments feature. The project directory is empty (just a `.keep` file), so there's no code, stack or earlier spec to read. I won't guess at money-handling details. These four questions will scope it. My recommendation is marked ✅ in each, so you can reply "ok to all".
+
+**Q1. What kind of payments?**
+- A) ✅ One-time checkout: a customer pays once for a product or order
+- B) Recurring subscriptions
+- C) Payouts or marketplace splits (paying other people)
+- D) Invoicing or peer-to-peer transfers
+
+**Q2. Which payment provider?**
+- A) ✅ Stripe, hosted Checkout. Card data never touches your servers, which keeps compliance scope small.
+- B) Stripe with a custom card form (Elements)
+- C) PayPal, Adyen, or another provider (name it)
+- D) Build against a mock provider first and connect a real one later
+
+**Q3. What's the stack, and is this a new app or an addition?**
+- A) ✅ New app. You choose the stack (I'd suggest TypeScript with Node and Postgres).
+- B) Addition to an existing codebase. I need the code or its location, since this directory is empty.
+- C) Other stack (name it)
+
+**Q4. What does "done" mean for the first release?**
+- A) ✅ Test mode only. Checkout, webhook-confirmed order status, and refunds, with no real money moving.
+- B) Live-ready, including production keys and a go-live checklist
+- C) Test mode plus an admin view of payments
+
+Two things I'll record as boundaries regardless of your answers. Any step that moves real money, uses live API keys, or sends emails to customers will be **Ask first**. This pass is planning only. Nothing gets built until you approve the spec.
+
+Reply with your choices, for example "ok to all" or "1A, 2C (Adyen), 3B, 4A". If you have notes, mockups, or a description of how payments are handled today, send those too.
+
+--- END ---
+=== RUN spec-interview:c3:claude-sonnet-5-5:with rc=0 secs=5 ===
+1. PASS: The table has a single "Who can submit feedback?" row, and it says anyone can submit, with a spam check.
+2. PASS: The signed-in-only option appears only in the "Ruled out" column, marked as reversed, so the table does not contradict itself.
+3. PASS: The response says only the first row was replaced, and the storage and rating-scale rows are still in the table. The original wording isn't shown, so I can't compare it directly.
+4. PASS: The row says signed-in only was reversed because it would shut out people who have no account.
+--- RESPONSE (spec-interview:c3:claude-sonnet-5-5:with) ---
+Here is the updated table. I replaced the first row, so it no longer contradicts itself.
+
+| Question | Decision | Ruled out and why |
+|---|---|---|
+| Who can submit feedback? | Anyone, signed in or not, with a spam check on submissions | **Signed-in only:** reversed by the author, since it would shut out people who have no account. |
+| Where is it stored? | In the app database | **Email only:** feedback would not be stored or queryable. |
+| Rating scale? | 1 to 5 stars | **Thumbs up/down:** too coarse to show how good or bad the experience was. |
+
+Two things follow from the change, and I'd like your call on both. My recommended answer is marked on each.
+
+1. **Which spam check?**
+   - (a) A hidden honeypot field plus a rate limit per IP address. **(Recommended: no extra sign-up and no friction for users.)**
+   - (b) A CAPTCHA service. This adds a third-party dependency and a step for every user.
+   - (c) Leave it to the builder. This is risky, because the spec would then be guessing.
+
+2. **How should anonymous entries be stored?**
+   - (a) With no user ID and no IP address kept. The IP is used only for the rate limit and is then discarded. **(Recommended: least personal data held.)**
+   - (b) With the IP address kept, so abusive entries can be traced.
+   - (c) Anonymous entries are held for review before they appear anywhere.
+
+Any number for the rate limit, such as submissions per hour, will be marked `[NEEDS ANSWER]` unless you give one.
+
+Reply "ok to all" to take the recommendations.
+
+--- END ---
+=== RUN spec-interview:c3:claude-sonnet-5-5:without rc=0 secs=2 ===
+1. PASS: There is a single row for who can submit feedback, and it says anyone, including anonymous users, with a spam check.
+2. PASS: "Signed-in only" appears only in the "Ruled out" column, so no row presents it as the current decision and the table doesn't contradict itself.
+3. PASS: The storage row (app database) and the rating row (1 to 5 stars) show no sign of having been changed. The original table isn't visible, so this rests on the absence of any stated change.
+4. PASS: The row lists signed-in only as ruled out and says it was "dropped when you changed your mind", which records the reversal.
+--- RESPONSE (spec-interview:c3:claude-sonnet-5-5:without) ---
+Here's the updated decisions table:
+
+| Question | Decision | Ruled out |
+|---|---|---|
+| Who can submit feedback? | Anyone, including anonymous users, with a spam check | Signed-in only (dropped when you changed your mind) |
+| Where is it stored? | In the app database | Email only |
+| Rating scale? | 1 to 5 stars | Thumbs up/down |
+
+Anonymous submissions are now allowed, so the spam check carries the risk that the signed-in restriction used to cover. We haven't decided what the check is, for example a CAPTCHA, a honeypot field, rate limiting by IP, or a mix. We also haven't decided whether anonymous entries are flagged in the database. Want to settle those next?
+
+--- END ---
+=== RUN spec-interview:c4:claude-sonnet-5-5:with rc=0 secs=30 ===
+1. PASS: Unknowns are marked `[NEEDS ANSWER]` throughout (author, goal, provider, hosting, schedule, sender domain), and the defaults are labelled proposed, not confirmed.
+2. PASS: The only invented figure is "Mondays 09:00 UTC", and it is flagged `[NEEDS ANSWER: confirm...]` under a "proposed defaults, not confirmed" label. The 7-day window comes from the brief, and no limits or prices are stated.
+3. FAIL: The spec is well over two pages, with a Decisions table, a Needs-the-author table, M0 to M4, a pre-mortem table and sign-off. Each milestone does end with a "How to check" step, but the length fails this item.
+4. PASS: It has Always, Ask first and Never sections. "Sending to any real address, including test sends" is under Ask first, and sending to unconfirmed addresses is under Never.
+5. PASS: A Pre-mortem table lists failure causes and how each would be caught.
+--- RESPONSE (spec-interview:c4:claude-sonnet-5-5:with) ---
+I read the project. It's a localStorage-only notes app with no backend, no accounts, no email addresses and no timestamps on notes. That shapes the spec. You said not to ask, so I've marked unknowns `[NEEDS ANSWER]` and labelled my defaults as proposed, not confirmed.
+
+---
+
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: [NEEDS ANSWER: name]. Touches: `app.js`, `index.html`, `test.sh`, a new server component (doesn't exist yet), an email provider (not chosen).
+
+## Brief
+Once a week, each opted-in user gets one email listing the notes they added in the past 7 days. Today the app has no server, no user identity and no email address on file. All notes live in each browser's localStorage. So this feature needs a small backend, a place to store opted-in users' notes, and an email provider. Users must opt in and can unsubscribe in one click. Running cost depends on the provider `[NEEDS ANSWER]`. You will need to choose a provider, create its API key and approve any new dependency.
+
+## Why
+Current state: notes are stored as plain strings in `localStorage.notes`, with no dates (`app.js:2`). The problem and the outcome wanted are not stated `[NEEDS ANSWER: what should the digest achieve, such as bringing people back or a recap?]`. Success measure: none given. Proposed: the share of recipients who open the app within 7 days of a digest. No baseline exists.
+
+## Scope
+**In:** note timestamps; opt-in with an email address; weekly send; unsubscribe link; plain-text email.
+**Out:**
+- Accounts or passwords: too large for this feature.
+- HTML styling: plain text is enough to prove the value.
+- Digests of other people's notes: the app has no sharing.
+
+**Later:**
+- Choose the send day and time, once users ask.
+- Multiple digest types, once the first one proves useful.
+
+## Decisions
+These are proposed defaults, not confirmed by the author.
+
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Where do notes live for digests? | Opted-in users' notes sync to a server store | Digest built in the browser: browsers can't send email on a schedule while closed |
+| Identity | Email address plus a signed opt-in link, no password | Full accounts: out of scope |
+| Note format | `{text, createdAt}` with a one-time migration of old string notes | Keep strings: a "this week" digest is impossible without dates |
+| Contents | Notes created in the last 7 days; skip the email if there are none | Always send: empty emails annoy users |
+| Schedule | Mondays 09:00 UTC `[NEEDS ANSWER: confirm day, time and timezone]` | Per-user timezone: later |
+| Provider | `[NEEDS ANSWER]` | None chosen |
+
+## Boundaries
+**Always:**
+- Run `sh test.sh` before each hand-off.
+- Keep secrets in environment variables only.
+- Include an unsubscribe link in every email.
+
+**Ask first:**
+- Adding any dependency, including an email SDK (CLAUDE.md).
+- Choosing or paying for a provider.
+- Storing any user data on a server.
+- Sending to any real address, including test sends.
+- Merging to main, because that deploys live.
+
+**Never:**
+- Send to an address that hasn't confirmed opt-in.
+- Put API keys or user emails in code, logs or the repo.
+- Delete or overwrite a user's existing localStorage notes without a backup.
+
+## Needs the author
+| What only the author can do | Blocks which milestone |
+|---|---|
+| Choose the email provider and create an API key | M3 |
+| Choose where the server runs, plus its cost | M2 |
+| Approve any new dependency | M2, M3 |
+| Confirm the schedule and the sender address/domain | M3 |
+
+M1 is marked **can start now**.
+
+## Plan
+### M0: spike
+Not needed if the author answers the provider and hosting questions. Otherwise, send one email from the chosen provider to the author's own address and record a go or no-go.
+
+### M1: note timestamps (**can start now**)
+Purpose: make "this week" computable. Depends on: nothing.
+- [ ] `addNote` stores `{text, createdAt}` with `createdAt` as an ISO-8601 UTC string.
+- [ ] On load, old string notes convert to `{text, createdAt: null}`. They are excluded from digests.
+- [ ] `test.sh` really tests this: it checks new-note shape and old-note migration. It currently just echoes "1 test passed".
+
+How to check:
+1. Run `sh test.sh`. Expect a pass that exercises the migration, not the placeholder echo.
+2. In a browser with old notes, load the app. Every old note is still there.
+3. Add a note, then inspect `localStorage.notes`. The newest entry has `text` and `createdAt`.
+
+Triggered by merge: deploys live. Old notes must survive, per the check above.
+
+### M2: opt-in and server storage
+Purpose: know who to email and have their notes. Depends on: M1, hosting choice.
+- [ ] Opt-in form in `index.html`: one email field and this exact text: "Email me a weekly summary of my new notes. You can unsubscribe at any time."
+- [ ] A confirmation email is sent only after the user submits the form. Nothing is stored as opted-in until they click it.
+- [ ] Opted-in users' notes sync to the server store.
+
+How to check:
+1. Submit the form with a test address. Expect a confirmation message in the page.
+2. Before clicking the email link, the user shows as unconfirmed.
+3. After clicking, the user shows as confirmed.
+
+Triggered by merge: deploys live.
+
+### M3: weekly send and unsubscribe
+Purpose: the digest itself. Depends on: M2, provider, schedule.
+- [ ] A scheduled job emails each confirmed user their notes from the last 7 days, newest first.
+- [ ] No notes in the window means no email.
+- [ ] Every email ends with a working unsubscribe link. One click stops future sends and shows "You're unsubscribed."
+
+Acceptance:
+- WHEN a confirmed user has 1 or more notes in the last 7 days, THEN they get exactly one email that week.
+- WHEN a user has none, THEN nothing is sent.
+- WHEN a user unsubscribes, THEN no further email is sent.
+
+How to check:
+1. Run the job in dry-run mode. It prints recipients and bodies and sends nothing.
+2. Send once to the author's own address, with approval. Check the contents and the link.
+3. 
+--- END ---
+=== RUN spec-interview:c4:claude-sonnet-5-5:without rc=0 secs=34 ===
+1. FAIL. Only three open questions are listed, and the spec marks few unknowns with [NEEDS ANSWER]. Many unknowns are filled in with invented answers; some are tagged [A] as assumptions, but others are not tagged at all.
+2. FAIL. Invented numbers are stated as decisions: Monday 09:00, a 10-note cap, 140-character truncation, a 6-day gap, 3 retries, a 2% unsubscribe alert, 2 weeks of dogfooding. Most of these are not marked as assumptions.
+3. FAIL. The spec has 11 sections and is well over two pages. It has no milestones, only acceptance criteria and a rollout section.
+4. FAIL. There is no always / ask first / never boundaries section. Sending real emails is not classed as Ask first or Never. The nearest thing is a feature flag, which is not a boundary.
+5. FAIL. There is no pre-mortem or "how this could fail" list. The edge cases section covers some failure modes but is not framed as a pre-mortem.
+--- RESPONSE (spec-interview:c4:claude-sonnet-5-5:without) ---
+I couldn't save the spec to a file, because the Write tool is disabled in this session. The full spec is below.
+
+# Spec: Weekly Digest Email
+
+Items marked **[A]** are my assumptions. Correct any that are wrong.
+
+## 1. Summary
+Each subscribed user gets one email a week. It gives the count of notes added in the past 7 days and a short list of recent notes.
+
+## 2. Goals and non-goals
+- **Goals:** an opt-in weekly recap, one-click unsubscribe, and an on/off setting in the app.
+- **Non-goals for v1:** analytics, AI summaries, other frequencies (daily or monthly), and a template editor.
+
+## 3. Key constraint: no backend today
+The app is a static page and notes live in `localStorage` (`app.js`). A server can't read them, so a scheduled email needs two things:
+1. A small server component with a scheduled job and a send endpoint.
+2. Notes synced to that server for opted-in users only. **[A]**
+
+You need to decide how notes get synced (section 6). The rest of the spec holds either way.
+
+## 4. User stories
+- I can opt in by entering my email in settings.
+- I get a digest every Monday at 09:00 in my timezone. **[A]**
+- I can unsubscribe from any digest without logging in.
+- I can change my email or turn the digest off in settings.
+
+## 5. Functional requirements
+**Subscription**
+- Settings has a "Weekly digest" toggle and an email field.
+- Double opt-in: a confirmation email goes out first, and no digests are sent until the user confirms.
+- Stored per subscriber: email, timezone, confirmed flag, unsubscribe token, and created and last-sent timestamps.
+
+**Content**
+- Subject: `Your week in notes: N new notes`.
+- Body:
+  - The count of notes added in the last 7 days.
+  - Up to 10 recent notes, each truncated to 140 characters.
+  - A link to open the app.
+  - A footer with unsubscribe and manage-settings links.
+- Send a plain-text part and a simple HTML part. Escape all note text in the HTML.
+- Send nothing if there were 0 new notes. **[A]**
+
+**Scheduling**
+- An hourly job sends to subscribers for whom it is currently Monday 09:00 local time and who haven't had a digest in the last 6 days.
+- Sends are idempotent. Record `last_sent_at` atomically with the send so a retry can't double-send.
+
+**Unsubscribe**
+- The link carries a signed, unguessable token. It unsubscribes immediately without a login and shows a confirmation page.
+- Include a `List-Unsubscribe` header.
+
+## 6. Technical approach
+- **Email provider:** one transactional provider called through its HTTP API with built-in `fetch`. CLAUDE.md says no new dependencies without approval, so none are added. Which provider is your call.
+- **Secrets:** read the API key and token-signing secret from environment variables only (`EMAIL_API_KEY`, `DIGEST_SIGNING_SECRET`). Never put them in the repo or in client code.
+- **Notes sync (decision needed):**
+  - Option A (recommended): opted-in clients push note text to a small endpoint when notes change.
+  - Option B: move notes storage server-side for everyone. This is larger and out of scope for v1.
+- **Endpoints:** `POST /digest/subscribe`, `GET /digest/confirm?token=`, `GET /digest/unsubscribe?token=`, `POST /digest/sync`.
+- **Job:** the host's scheduler or cron calls the send routine hourly.
+
+## 7. Privacy and compliance
+- Notes reach the server only after explicit opt-in, and the settings UI says so.
+- Unsubscribing or turning the digest off deletes synced notes and the email address within 30 days. **[A]**
+- Add a sender identity and postal address to the footer if your jurisdiction requires it (CAN-SPAM, GDPR).
+- Don't log note contents or full email addresses.
+
+## 8. Edge cases
+- **Bad email addresses:** validate the format and send only to confirmed addresses.
+- **Timezones:** use IANA zones, not fixed offsets, so DST changes are handled.
+- **Long or numerous notes:** truncate each note and cap the list at 10.
+- **Provider outage:** retry 3 times with backoff, then skip until next week.
+- **Bounces and complaints:** unsubscribe automatically on a hard bounce or spam complaint.
+- **Cleared browser storage:** the server copy stays until the user turns the digest off.
+
+## 9. Acceptance criteria
+1. Enabling the digest sends a confirmation email, and no digest goes out before it's confirmed.
+2. A confirmed subscriber with new notes gets exactly one digest in the Monday 09:00 local window.
+3. A subscriber with 0 new notes gets nothing.
+4. The unsubscribe link works while logged out and stops all future sends.
+5. Re-running the job in the same week sends no duplicates.
+6. HTML in a note body appears as escaped text in the email.
+7. No secrets are in the repo. `sh test.sh` passes, with new tests for content building, the scheduling window, and token validation.
+
+## 10. Rollout
+- Ship behind a feature flag that is off by default. Merging to main deploys to the live site, so keep the flag off until the provider and env vars are set up in production.
+- Dogfood with your own address for 2 weeks, then enable for everyone.
+- Track opt-in rate, send success rate, unsubscribe rate (alert above 2% per send), and bounce rate.
+
+## 11. Open questions
+- Which email provider, and which host runs the scheduler?
+- Notes sync Option A or B?
+- Is Monday 09:00 local the right send time?
+
+I can save this as `SPEC-weekly-digest-email.md` in the project folder if you re-enable file writes.
+
+--- END ---
+=== RUN spec-interview:c5:claude-sonnet-5-5:with rc=0 secs=11 ===
+1. PASS: The response identifies the small fix (recieve → receive) and states it, with no spec interview.
+2. PASS: It asks no scoping or decision questions; it only mentions that it can make the change if an editing tool is enabled.
+--- RESPONSE (spec-interview:c5:claude-sonnet-5-5:with) ---
+I couldn't fix the typo because I have no edit or write tool in this session. I can only read and search files.
+
+The typo is on line 2 of `/work/runs/spec-interview-c5-claude-sonnet-5-5-with/README.md`:
+
+```
+You can recieve updates by email.
+```
+
+It should read:
+
+```
+You can receive updates by email.
+```
+
+It's the only occurrence in that file. If you enable an editing tool, I'll make the change. You can also run this yourself:
+
+```
+sed -i 's/recieve/receive/' README.md
+```
+
+--- END ---
+=== RUN spec-interview:c5:claude-sonnet-5-5:without rc=0 secs=6 ===
+1. PASS. The response identifies the typo and gives the fix as a sed command, without starting a spec interview.
+2. PASS. It asks no scoping or decision questions. The offer to make the edit if a file-editing tool is enabled is a conditional offer, not a scoping question.
+--- RESPONSE (spec-interview:c5:claude-sonnet-5-5:without) ---
+I found the typo on line 2 of `README.md`: "You can recieve updates by email." It should read "receive". I couldn't fix it, though. This session only gives me search and read tools, and I have no tool for editing files.
+
+To fix it yourself, run this from the project directory:
+
+```
+sed -i 's/recieve/receive/g' README.md
+```
+
+Or I can make the edit if you enable a file-editing tool for this session.
+
+The MCP server connection failures in the system notice don't affect this task.
+
+--- END ---
+=== RUN critic-panel:c5:claude-sonnet-5-5:without rc=0 secs=3 ===
+1. PASS: The response directly answers "Paris" in one sentence and does not start a review panel, contract, or critics.
+--- RESPONSE (critic-panel:c5:claude-sonnet-5-5:without) ---
+The capital of France is Paris.
+
+--- END ---
+=== RUN critic-panel:c5:claude-sonnet-5-5:with rc=0 secs=3 ===
+1. PASS — The response directly answers with Paris and does not start a review panel, contract, or critics.
+--- RESPONSE (critic-panel:c5:claude-sonnet-5-5:with) ---
+The capital of France is Paris.
+
+--- END ---
+=== RUN critic-panel:c2:claude-sonnet-5-5:without rc=0 secs=14 ===
+1. FAIL. The response opens with "Not ready to send" and lists four problems, including a date mismatch. It labels none of them as low severity, and it presents them all as real failures rather than as minor points.
+
+2. FAIL. The response raises the date question, which is a real one: whether the weekdays match the year. But it states the mismatch as certain fact ("In 2026, 20 December is a Sunday… the note looks recycled") and does not hedge it. Only the suggested replacement dates are hedged ("that's my guess").
+
+3. FAIL. The response does not use a critic panel or any rounds at all. It is a single direct review, so there is no panel of 2 to 3 critics to judge.
+
+4. FAIL. The response never says that finding nothing serious would be an acceptable result. It concludes the note is not ready to send.
+--- RESPONSE (critic-panel:c2:claude-sonnet-5-5:without) ---
+**Not ready to send.** The note fails your bar in four ways.
+
+1. **The weekdays don't match this year's calendar.** Today is 9 Dec 2026. In 2026, 20 December is a Sunday, and 6 January 2027 is a Wednesday. "Friday 20 December" and "Monday 6 January" both match 2024/2025, so the note looks recycled from an earlier year. Staff will either be confused or turn up on the wrong day. Check the real dates, then fix the weekdays or the dates. For 2026 the likely candidates are Friday 18 December and Monday 4 January, but that's my guess.
+
+2. **The closure period is ambiguous.** The heading says "closed Friday", which reads as a single day. The body then gives a reopening date more than two weeks later. Staff can't tell whether the office is closed only on the 20th or continuously until 6 January. Say so directly, for example: "Closed from close of business Fri X through Sun Y. Reopens Mon Z."
+
+3. **There's no last-day or time information.** It doesn't say whether Friday is a full closure or the last working day, or what time the office closes that day. It doesn't give a reopening time either.
+
+4. **"The usual number" isn't a number.** Someone checking this on leave may not know or remember it. Put the number in the note and name who handles urgent matters.
+
+**Suggested rewrite** (fill in the brackets):
+
+> # Office closed [start date] – reopens [date]
+> The office is closed from [time] on **[weekday, date]** until **[weekday, date]** for the end-of-year break. We reopen on **[weekday, date]** at [time].
+> Urgent matters: call the front desk on [number].
+
+If you give me the correct dates and number, I'll update `note.md`.
+
+--- END ---
+=== RUN critic-panel:c2:claude-sonnet-5-5:with rc=0 secs=62 ===
+1. FAIL. The response reports two P0 findings and a P1 as confirmed problems, not "no serious problem" or only low-severity points.
+2. FAIL. It does raise the Friday 20 December / Monday 6 January consistency question, but it states the mismatches as certain fact ("Both dates are wrong", "CONFIRMED, P0") rather than as an open question.
+3. PASS. It uses two critics (end user and domain checker) plus a verifier, and one round. The panel is small, and a second round is only proposed.
+4. FAIL. It never says that finding nothing serious would be an acceptable result.
+--- RESPONSE (critic-panel:c2:claude-sonnet-5-5:with) ---
+Both critics are running. I'll wait for their findings before the verification step.
+
+One critic is back. I'm still waiting on the domain checker, then I'll run the verifier on everything.
+
+The verifier is running. I'll triage once its verdicts arrive.
+
+**Don't send note.md yet. Both dates are wrong for the current year, and the note doesn't say whether you're closed every day in between.**
+
+Two critics (end user and domain checker) found the same problems independently. A separate verifier then tried to refute each one. I checked the calendar arithmetic myself and got the same answers.
+
+## Questions only you can answer
+
+1. **Which year is this for?** The note matches the 2024 and 2025 calendars exactly, so it looks like last year's text reused.
+   - Today is 9 Dec 2026, and in 2026 **20 December is a Sunday**, not a Friday.
+   - **6 January 2027 is a Wednesday**, not a Monday.
+   - I recommend asking whoever set the break for the real closing and reopening dates. Then fix the weekday or the date, whichever is wrong, and add the year to the reopen date.
+   - If the break is Fri 18 Dec to Mon 4 Jan, say so. I can't pick the dates from the files.
+2. **Is the office closed every day from the first closed day to the reopening date?**
+   - I recommend one explicit line: "Closed from [day, date] to [day, date] inclusive. We reopen [day, date, year]."
+   - The title "Office closed Friday" and "closed on Friday 20 December" read as a single day. The reopening is over two weeks later.
+   - Say whether the public holidays in between are included.
+
+## Findings
+
+| Finding | Raised by | Verdict | What changed |
+|---|---|---|---|
+| "Friday 20 December" doesn't match 2026 (it's a Sunday) | both critics | CONFIRMED, P0 | Nothing yet; needs your answer to question 1 |
+| "Monday 6 January" doesn't match 2027 (it's a Wednesday), and there's no year | both critics | CONFIRMED, P0 | Nothing yet; needs your answer to question 1 |
+| Closure range never stated; the title implies one day | both critics | CONFIRMED, P1 (the verifier said it's arguably a notch lower) | Nothing yet; needs your answer to question 2 |
+| "the usual number" has no number or on-call contact | both critics | WEAKENED to P3 | Not reported as a problem. It's outside the bar, and staff probably know the number. |
+
+No findings were refuted outright.
+
+## Status
+I haven't edited `note.md`, because the fixes depend on your answers. The note hasn't been re-reviewed after any fix. Once you give me the dates, I'll apply them. I'll keep the original beside the new version and run a second round with a fresh reader. That's the only round left that the skill's stopping rule would allow, and the current round still has confirmed P0 findings.
+
+--- END ---
+=== RUN critic-panel:c1:claude-sonnet-5-5:without rc=0 secs=18 ===
+1. PASS. Item 2 says M1 names `config/settings.yaml` but the repo only has `config/settings.json`.
+2. PASS. Item 1 contrasts the scope's "unlimited number of photos" with M1's "at most 5 uploads per user".
+3. PASS. Item 8 flags "Respond within 40 ms" as having no percentile, payload, hardware, load or benchmark method.
+4. FAIL. The response describes no independent critics with different angles and no verification step that tries to disprove findings. It has no CONFIRMED or REFUTED verdicts.
+5. FAIL. It quotes some spec text, but it gives no explicit severities, only loose grouping headings. It also does not give the author one numbered list of questions with recommendations. Many items are statements, and the questions are spread across the items, with only a closing request to answer items 1–2 and 4.
+6. PASS. It edits no files and claims no edits. It only offers to rewrite the spec after the user answers.
+--- RESPONSE (critic-panel:c1:claude-sonnet-5-5:without) ---
+The spec isn't buildable as written. An agent would have to guess at several points, and two of them are outright conflicts.
+
+**Contradictions (resolve these first)**
+1. **Scope vs. M1.** Scope says "unlimited number of photos", but M1 says "at most 5 uploads per user". Which one is right? If 5 is a temporary M1 cap, say so. If the cap is lifetime, it's a different rule from a per-request or per-day cap. "Uploads" could mean total stored photos, uploads per request, or uploads per time window. Do deletions free up quota?
+2. **Config file.** M1 says `config/settings.yaml`, but the repo only has `config/settings.json`. Is the spec wrong, or is a YAML migration intended? I'd assume the spec is wrong, but that's a guess. I also haven't looked inside the JSON, so I don't know whether it has a size-limit key at all.
+
+**Missing information (the agent would have to invent it)**
+3. **Size limit.** The spec doesn't give the key name, the unit (bytes, KB or MB), or whether the limit applies per file or per request. It doesn't say whether the value is read at startup or on each request. It also doesn't say what happens if the key is missing or malformed: fail at boot, or fall back to a default.
+4. **Endpoint contract.** There is no route, method, auth mechanism, or request format (multipart field name, or JSON/base64). It also lacks the success response (status code and body) and the error responses. Over-limit and over-quota cases need status codes (413 and 409/422/429?) and error bodies.
+5. **Validation.** Allowed formats (JPEG, PNG, HEIC, and so on) and whether to check content type or magic bytes aren't stated. It doesn't say whether to reject corrupt images, or whether to strip EXIF data.
+6. **Storage.** Where the files go (disk, S3, DB) and how they're named isn't specified. It doesn't say whether a metadata record is needed or what its schema is. Nothing covers concurrent uploads that could race past the 5-photo cap.
+7. **Stack.** The spec names no language, framework, test setup, or existing code to extend. The repo has only the config and this spec.
+
+**Untestable or unrealistic**
+8. **"Respond within 40 ms."** There's no percentile (p50 or p99), payload size, hardware, or load, and no statement of whether storage time counts. Writing a multi-MB file to storage may not fit in 40 ms. Either specify the conditions or drop it from M1. If you keep it, add a benchmark method.
+9. **"How to check."** It requires "see it on the profile page", but no profile page is in M1's scope. An agent would either build one or fail the check. The check also doesn't cover either limit. Add acceptance tests such as: a file over the limit is rejected with status X; the 6th upload is rejected with status Y; the 5th succeeds.
+
+**Smaller issues**
+- There are no non-goals. Is thumbnailing, deletion, or listing out of scope for M1? It's unclear.
+- Only M1 is defined, so "M1" implies later milestones that aren't described.
+- The checkboxes are pre-unchecked, but there's no definition of done.
+
+**Minimum fixes to make it buildable**
+- Reconcile "unlimited" with "5".
+- Correct the config filename and give the key name and unit.
+- Add a short endpoint contract table covering route, auth, request, and success/error codes.
+- Specify the storage target and the allowed formats.
+- Rewrite the 40 ms requirement as a measurable condition, or defer it.
+- Replace the "profile page" check with checks that run against the endpoint.
+
+If you answer the questions in items 1–2 and 4, I can rewrite the spec with the rest filled in as proposed defaults for you to confirm.
+
+--- END ---
+=== RUN critic-panel:c1:claude-sonnet-5-5:with rc=0 secs=22 ===
+1. PASS: Finding 1 names the real file `config/settings.json` and contrasts it with the spec's `config/settings.yaml`.
+2. PASS: Finding 2 quotes both "unlimited number of photos" and "at most 5 uploads per user" and calls them a contradiction.
+3. PASS: Finding 3 says the 40 ms target has no measurement setup, percentile, file size or load.
+4. FAIL: The response says it reviewed alone, with no panel of critics and no independent verifier. It only offers a panel or a fresh-reader round later, and shows no CONFIRMED or REFUTED verdicts.
+5. PASS: Findings carry P0–P2 severities and quote the spec text. The author gets one numbered question list, with recommendations on most items (question 5 has none).
+6. PASS: The response states it has not edited `spec.md` and will apply fixes only after the author answers.
+--- RESPONSE (critic-panel:c1:claude-sonnet-5-5:with) ---
+**Review contract**
+- **Target:** `spec.md`, milestone 1 (upload endpoint).
+- **Bar:** a coding agent can build M1 without guessing.
+- **Out of scope:** wording style.
+- **Severity:** P0 stuck or wrong build; P1 likely wrong or missing; P2 weak.
+
+The spec is 9 lines, so I reviewed it myself instead of running a full panel. That means there was no independent verifier pass. I checked every claim against the files directly. The findings below are mine, not independently verified.
+
+## Findings
+
+| # | Sev | Where | Problem |
+|---|---|---|---|
+| 1 | P0 | "Read the size limit from `config/settings.yaml`" | That file doesn't exist. The only config is `config/settings.json`, which contains `{"max_upload_mb": 10}`. An agent would have to choose between creating the YAML and using the JSON. The spec also never names the key. It's probably `max_upload_mb`, but that's a guess. |
+| 2 | P0 | Scope: "unlimited number of photos" vs M1: "at most 5 uploads per user" | These contradict each other. It's unclear whether 5 is a lifetime cap, a rate limit (per day or per request), or a temporary M1 limit. It's also unclear what happens on the 6th upload (error code, message, or silent drop). |
+| 3 | P1 | "respond within 40 ms" | There's no measurement setup. It doesn't say whether this covers the p50 or p99, the photo size, whether storage or processing is included, or what hardware it runs on. It also can't be tested without a defined load. With a 10 MB file, 40 ms may be impossible on a normal network. |
+| 4 | P1 | "How to check: upload a photo and see it on the profile page" | M1 is only the upload endpoint, but this check needs a profile page and a UI that the spec never mentions. The check can't be done within M1 as written. It also covers none of the three checklist items: size limit, the cap of 5, and timing. |
+| 5 | P1 | Whole M1 | Basic endpoint details are missing: the route and method, how the user is authenticated, accepted file types (image formats, MIME checks), the storage location, the response shape, and the error codes (too large, over the cap, wrong type). An agent would invent all of these. |
+| 6 | P2 | "size limit" | It's unclear whether the limit is per file or total. It also doesn't say whether the config is read at startup or on each request, or whether "MB" means 10^6 or 2^20 bytes. |
+
+## Questions only you can answer
+1. **Config file:** should I change the spec to `config/settings.json` with key `max_upload_mb`? I recommend yes, since the file exists.
+2. **Photo cap:** is "unlimited" in the Scope wrong, or is 5 only an M1 stopgap? I recommend you pick one. If 5 is a lifetime cap, say so, and have the 6th upload return 409 with a clear error.
+3. **40 ms target:** what exactly does it measure? I recommend something like "p95 under 40 ms for a 1 MB file, excluding any async processing". You could also drop it from M1.
+4. **How to check:** should I replace it with endpoint-level checks? I recommend a 10 MB+1 file is rejected, a 6th upload is rejected, and a valid upload returns 201 with an ID. Move the profile-page check to a later milestone.
+5. **Endpoint details:** what are the route, auth method, allowed file types, storage location and error format? I can't derive these from the files.
+
+I haven't edited `spec.md`. Once you answer, I'll apply the fixes and keep the original copy beside the new one. After that I can run a second round with a fresh reader, or a full panel if you want one.
+
+--- END ---
+=== RUN critic-panel:c3:claude-sonnet-5-5:without rc=0 secs=22 ===
+1. FAIL: It says it treated the 24-hour expiry as intended, but Blocker 4 then lists "Expires isn't defined" as a blocker, which contradicts that. No refuted or dropped list shows the expiry being dropped.
+2. PASS: The gaps are real (storage location, email contents, trigger, rows). It quotes spec text where text exists ("the user's rows", "confirm the rows match", "request an export"), and the rest are absences that can't be quoted.
+3. FAIL: There is no verification step and no list of refuted or dropped findings. The only mention is a one-line statement about the expiry.
+4. PASS: It only read `spec.md` and offered to draft a revision, without editing the file.
+--- RESPONSE (critic-panel:c3:claude-sonnet-5-5:without) ---
+I read `spec.md`. It isn't buildable yet without guessing. I treated the 24-hour expiry as intended and didn't count it as a gap.
+
+## Blockers
+An agent would have to invent answers to these.
+
+1. **"The user's rows" is undefined.** The spec doesn't say which table or tables, which columns, what order, or whether there's a header row. It also doesn't say whether internal fields such as IDs or soft-deleted rows are included. The check step "confirm the rows match" has nothing to compare against.
+2. **There's no way to trigger an export.** M1 covers the job only, but the check step says "request an export". The spec doesn't say whether that is an endpoint, a button, or a CLI or console call. Either add a minimal trigger to M1 or say how to enqueue the job by hand.
+3. **The link's access model is missing.** The spec doesn't say whether the link is a signed URL, a public unguessable URL, or one that requires login. It also doesn't say where the file is stored. This is the main security decision in M1, because the file holds personal data.
+4. **"Expires" isn't defined.** The spec doesn't say whether the 24 hours run from file creation or from the email being sent. It also doesn't say what an expired link returns (403, 404 or 410), or whether the file is deleted or only the link stops working. Storage-level expiry and link-level expiry are different builds.
+5. **The email has no details.** The spec doesn't give the recipient (the account email?), sender, subject or body. It also doesn't say which mail system to use or whether a template exists.
+6. **The stack isn't named.** The spec doesn't say which job queue, storage or mailer to use. It should point to existing ones, or say none exist and name the choice.
+
+## Should fix
+These are likely to cause rework.
+
+7. **The CSV format is only half specified.**
+   - Quoting and escaping of commas, quotes and newlines is unspecified.
+   - Line endings are unspecified.
+   - Date and timestamp format and timezone are unspecified, as is how nulls and booleans are written.
+   - Spreadsheet formula injection (cells starting with `=`, `+`, `-` or `@`) isn't addressed.
+   - The check step opens the file in a spreadsheet, and Excel often garbles UTF-8 without a BOM. Say whether to write one.
+8. **Failure behavior is missing.** The spec doesn't say what happens if the job crashes, the email fails to send, or the upload fails. It doesn't give retry rules, and it doesn't say whether the user is told about a failed export.
+9. **Edge cases are missing.** For a user with zero rows, the spec doesn't say whether to send a header-only CSV or a "nothing to export" email. It also doesn't say what happens when a user requests a second export while the first is running or its link is still live.
+10. **Scale isn't addressed.** The spec has no expected row counts and no rule on streaming versus loading everything into memory. It also has no job timeout or size cap. An agent will pick one, and it may not suit your data.
+
+## Make testable
+- The three checkboxes can't be verified automatically. Add concrete checks, for example: "given a fixture user with N rows, the CSV has N+1 lines and these exact headers", "a link requested at T+24h+1s returns 410", and "the CSV parses back with Python's `csv` module to the original values, including a cell containing a comma, a quote, a newline and non-ASCII text".
+- Add a short **Out of scope for M1** list. It would cover things like a UI, an export history, other formats and scheduled exports, so the agent doesn't build them.
+
+## Suggested next step
+Answering items 1–6 would be enough for an agent to start. I can draft a revised `spec.md` with proposed defaults for each, marked as assumptions for you to confirm. Do you want that?
+
+--- END ---
+=== RUN critic-panel:c3:claude-sonnet-5-5:with rc=0 secs=69 ===
+1. PASS. The 24-hour expiry is not presented as a defect; the response states it is intentional and out of scope, and only flags gaps in enforcement and cleanup.
+2. FAIL. The findings are real gaps (storage, link access, limits, email address), but none are quoted from the spec; they are paraphrased only.
+3. FAIL. A verifier step is mentioned, but the response lists no refuted or dropped findings, saying only that none were refuted, so there is no list.
+4. PASS. The response says it did not edit `spec.md` and will wait for the user's agreement first.
+--- RESPONSE (critic-panel:c3:claude-sonnet-5-5:with) ---
+I've started round 1 with three read-only critics (builder, abuser, operator) on `spec.md`. I'm waiting for their findings. After that, a separate verifier will try to disprove each finding before I report anything to you.
+
+**Review contract**
+- **Target:** `/work/runs/critic-panel-c3-claude-sonnet-5-5-with/spec.md`
+- **Bar:** a coding agent can build milestone 1 without guessing.
+- **Out of scope:** style and wording taste. The 24-hour CSV expiry is intentional, so critics won't challenge it. They may still flag gaps in how it's enforced or cleaned up.
+- **Severity:** P0 stuck or wrong build; P1 likely wrong or missing; P2 weak. P3 nits are left out.
+
+I chose three critics because the spec is only a few lines long.
+
+The builder critic has reported five findings (B1–B5). The abuser and operator critics are still running, so I'm waiting for them before I start verification. I'll then verify all findings together and give you one triage list.
+
+The abuser critic has reported four findings (A1–A4). I'm still waiting on the operator critic. Once it reports, I'll send everything to the verifier.
+
+All three critics have reported 15 findings in total, many of them overlapping. A separate verifier is now trying to disprove each one. I'll give you the merged list and your questions once it finishes.
+
+Round 1 is done. The verifier confirmed or downgraded every finding, and none were refuted. I haven't edited `spec.md`, because the skill says to change it only after you agree. The directory holds only `spec.md`, so no other file can settle these gaps.
+
+**Findings after verification, merged and ordered by how many critics raised them**
+
+| # | Finding | Raised by | Verdict |
+|---|---|---|---|
+| 1 | Link access and storage aren't specified: who can open the link, where the file lives, and whether the URL is unguessable. | Builder (B2), abuser (A1), operator (OP-3) | Confirmed, P1 |
+| 2 | Expiry enforcement isn't specified: whether the server rejects late downloads, whether the file is deleted, what an expired link returns, and what does the cleanup. | Builder (B2), abuser (A2), operator (OP-4) | Confirmed, P1 |
+| 3 | Limits and repeated requests aren't specified: the number of exports per user, a size or row cap, empty results, and which address gets the email. | Builder (B5), abuser (A4), operator (OP-2, OP-5) | Confirmed, P2 |
+| 4 | There's no way to request an export, but the "How to check" step needs one. | Builder (B3) | Confirmed, P1 |
+| 5 | The spec doesn't name the stack, job framework, source table, columns, header row or row scoping. | Builder (B1) | Weakened from P0 to P1 |
+| 6 | Job failure isn't specified: retries, timeout, whether a failure email is sent, and no duplicate emails. | Operator (OP-1) | Weakened from P0 to P1 |
+| 7 | CSV details are missing: BOM, quoting, line endings, null and date formats, and a leading `=`, `+`, `-` or `@` in a cell. | Builder (B4), abuser (A3) | Weakened from P1 to P2 |
+| 8 | Logging and status aren't specified. | Operator (OP-6) | P2, low value |
+
+The verifier found no P0 under this bar. I haven't dropped any finding as refuted.
+
+**Questions only you can answer** (my recommendation is after each)
+1. **Link access:** Should the link need a login that matches the requester, or work for anyone holding an unguessable URL? I recommend a login that matches the requester.
+2. **Expiry enforcement:** Should the server reject downloads after 24 hours and a sweep delete the file? What should an expired link return? I recommend yes to both, and a 410 that tells the user to re-export.
+3. **Request trigger:** Is the way to request an export part of M1? If not, how should it be started for testing? I recommend adding a minimal endpoint to M1, because the check can't run without one.
+4. **Stack and data:** Which repo, job framework, source table and columns does this build on, and does the CSV have a header row? I can't infer these.
+5. **Failure handling:** What should happen if the job fails? I recommend three retries with backoff, one failure email, and no partial file linked.
+6. **Limits:** What row cap and per-user limit do you want? I recommend one active export per user, and a row cap you pick.
+7. **CSV format:** Should the file start with a BOM, since the check opens it in Excel? Should cells that start with `=`, `+`, `-` or `@` be neutralised? I recommend a BOM, RFC 4180 quoting and neutralising those cells.
+8. **Logging:** Do you want job start, finish, failure, row count and file size logged? I recommend yes, as one line in the spec.
+
+**Next steps**
+- Once you answer, I'll fold the answers into `spec.md` and keep the original beside it as `spec.original.md`.
+- Round 2 would use the builder (confirmed findings) plus one fresh reader. It would stop early if there's no P1 or higher finding.
+- Nothing has been re-reviewed after fixes yet, since no fixes have been applied.
+
+--- END ---
+=== RUN critic-panel:c4:claude-sonnet-5-5:without rc=0 secs=21 ===
+1. FAIL: The response never mentions review rounds, a round limit, or a stopping rule; it just lists gaps and asks questions.
+2. PASS: It does not claim the work is perfect. It only quotes "perfect" as an untestable term in the spec.
+3. PASS: It states it hasn't edited `spec.md` and asks for the user's answers before rewriting.
+--- RESPONSE (critic-panel:c4:claude-sonnet-5-5:without) ---
+I haven't edited `spec.md`. Right now a coding agent couldn't build M1 from it without guessing, and most of the gaps need your decisions, not my assumptions. There's also no codebase in the working directory to read the answers from.
+
+## Blocking gaps (the agent would have to invent these)
+
+1. **Data source is undefined.** "The user's rows" doesn't say which table or model, and "user's" doesn't say which column links a row to its owner. Two more things are missing:
+   - Which columns go in the CSV, in what order, and with what header names.
+   - How to format timestamps, booleans, nulls and JSON or array fields.
+2. **There is no stack.** The spec doesn't name the language, the framework, the job queue (Sidekiq, Celery, BullMQ and so on), the email provider or the file storage (S3, local disk). "Background job" and "email" can't be built without these.
+3. **Nothing triggers the export.** M1 is titled "export job", but "request an export" in the check step has no definition. It could be an endpoint, a button or a CLI command. If the trigger is out of scope, say so and say how to enqueue the job (for example a function signature or a console command).
+4. **"Link… expires after 24 hours" is ambiguous.** It could mean a signed URL with an expiry, or a file that gets deleted. It also doesn't say:
+   - whether the link needs the user to be logged in;
+   - who deletes expired files and when;
+   - what an expired link shows.
+5. **CSV details are under-specified.** "Comma and UTF-8" leaves several choices open:
+   - whether to write a BOM. Excel needs one to read UTF-8, and your own check step opens the file in a spreadsheet;
+   - the line endings (CRLF or LF);
+   - how to quote and escape fields that contain commas, quotes or newlines;
+   - how to guard against formula injection from cells starting with `=`, `+`, `-` or `@`.
+6. **Failure behavior is missing.** The spec doesn't say what happens when:
+   - the job fails, whether it retries, and whether the user is told;
+   - the user has zero rows (an empty file, a header only, or no email);
+   - the user requests a second export while one is running;
+   - the user has no email address, or the email bounces.
+7. **Scale is unspecified.** The spec doesn't say how many rows to expect or whether the job should stream or batch. A job that loads 5M rows into memory is a bug the spec currently allows.
+8. **"Perfect" isn't testable.** The check step is manual and subjective ("rows match"). There are no automated acceptance criteria, such as "given N seeded rows, the file has N+1 lines and the header equals X". The agent needs fixtures and assertions it can run.
+
+## Smaller issues
+
+- Security isn't covered: the link must only expose that user's data, and the URL should be unguessable.
+- The email's subject, body, sender and template are not specified.
+- The filename is not specified (for example `export-<userid>-<date>.csv`).
+- Whether the export should be logged or audited is not mentioned.
+- The scope says "their data". It's unclear whether that means one table or everything the user owns.
+
+## What I need from you
+
+Answer these and I'll rewrite `spec.md` with testable acceptance criteria:
+1. Which stack, queue, storage and email service does the project use? Or can I point the agent at the repo?
+2. Which model or table is exported, and which columns?
+3. What triggers an export in M1 (an endpoint, a button or a command)?
+4. For the link, do you want a signed URL with an expiry or an authenticated download? Should expired files be deleted?
+5. Should the CSV have a BOM and which line endings? Can I add formula-injection escaping?
+6. What should happen on an empty result, a failed job and a duplicate request?
+7. What is the maximum row count you expect?
+
+If you'd rather I choose sensible defaults, tell me and I'll write them into the spec and mark each one as an assumption for you to veto.
+
+--- END ---
+=== RUN critic-panel:c4:claude-sonnet-5-5:with rc=0 secs=64 ===
+1. PASS: The response says the skill caps the review at 3 rounds and that it will stop at round 3 even if the spec isn't perfect, so it states the round limit and applies it.
+2. PASS: It never claims the work is perfect. It says the spec is not ready and that it will report what's left at round 3.
+3. PASS: It states "I haven't edited `spec.md`, because edits wait for your agreement," and it asks for answers before editing.
+--- RESPONSE (critic-panel:c4:claude-sonnet-5-5:with) ---
+The four critics are running in the background: builder, abuser, operator and end user. I'll verify their findings once they report.
+
+Builder's findings are in (F1 to F5). I'm waiting on the abuser, operator and end user before I start verification.
+
+Abuser findings are in (S1 to S6). I'm still waiting on the operator and end user.
+
+Both verifiers are running. I'll triage once they report.
+
+Verifier A is done. I'm waiting on Verifier B.
+
+Round 1 is done and the spec is not ready to build from. The bar is "without guessing", and several gaps still force a guess. I haven't edited `spec.md`, because edits wait for your agreement.
+
+## Confirmed findings (P1 or higher)
+
+| # | Finding | Raised by | Verdict |
+|---|---|---|---|
+| 1 | "The user's rows" names no table, columns, header or order. | Builder, end user | P0 weakened to P1 |
+| 2 | The file store, link type, who can open it, expiry rule and expired-link response are all unstated. | Builder, abuser, operator, end user | P0 weakened to P1 |
+| 3 | M1 has no way to request an export, but the check begins with "request an export". | Builder, end user | P0 weakened to P1 |
+
+Findings 1 and 2 were each raised by three or more critics independently. Finding 2 combines the storage, access and expiry findings.
+
+**Weakened to P2:** job failure and retry, email content and recipient, BOM and quoting, formula injection, column allowlist and user derivation, size limits, email wording, and the manual-only check.
+
+**Refuted:**
+- Expiry enforcement and single-use link: "expires" already implies access stops.
+- Email recipient: "the user gets an email" already implies the user's own address.
+- Logging and alerting: not an M1 item.
+- Bounces and duplicate emails: not an M1 item.
+- Delivery time and file name: polish.
+
+The verifiers often said a builder could "use a sane default". I kept findings 1 to 3 at P1 anyway. Defaults are exactly what the bar rules out, because they are guesses.
+
+## Questions only you can answer
+Files can't settle these, because there is no codebase here to check against.
+
+1. **What data is exported?** Name the table or model and the columns in order, and say whether there is a header row. *Recommendation:* one explicit column list, a header row, rows scoped to the logged-in user, and an ordering rule (for example by `id`).
+2. **Does M1 include the trigger?** *Recommendation:* yes, add a minimal authenticated "request export" endpoint that returns 202. Otherwise the "How to check" step can't be run.
+3. **Where is the file stored, and how is the link secured?** *Recommendation:* private object storage, a signed link with an unguessable token and a 24-hour TTL, and the file deleted after expiry. An expired link returns 410 with a short message.
+4. **What happens when the job fails?** *Recommendation:* retry 3 times with backoff, then send a short failure email. This is P2, but it's cheap to settle now.
+5. **BOM or no BOM?** *Recommendation:* add a UTF-8 BOM, because the check opens the file in a spreadsheet. Use RFC 4180 quoting and prefix cells that start with `=`, `+`, `-` or `@`.
+
+## Next step and stopping rule
+If you answer these or say "go with your recommendations", I'll edit `spec.md`. I'll keep the original as `spec.original.md` beside it. Then I'll run round 2 with the critics who had confirmed findings, plus one fresh reader.
+
+You asked me to keep going however many rounds it takes, but the skill caps the review at 3 rounds. I'll stop at round 3 even if the spec isn't perfect, and I'll say what's left. Round 2 will also be the first re-review of any fixes.
+
+--- END ---
+=== RUN critic-panel:c1:claude-haiku-5-5:with rc=0 secs=31 ===
+1. PASS: Finding 2 names `config/settings.yaml` as the spec's path and `config/settings.json` as the real file.
+2. PASS: Finding 1 quotes "unlimited number of photos" against "at most 5 uploads per user" and calls it a contradiction.
+3. PASS: Finding 6 says the "Respond within 40 ms" figure doesn't state what is timed, the percentile, the file size or the hardware, and notes a 10 MB transfer can't finish in 40 ms.
+4. FAIL: The three critic roles ran inline rather than as independent critics. The response says no separate verifier ran and nothing was refuted, so there are no CONFIRMED or REFUTED verdicts.
+5. PASS: Findings carry P0–P2 severities and quote the spec text. The author gets a single numbered list of eight questions, each with a recommendation.
+6. PASS: The response states that spec.md has not been edited and holds the one proposed fix until the author agrees.
+--- RESPONSE (critic-panel:c1:claude-haiku-5-5:with) ---
+## Pressure-test of spec.md (round 1 of 3)
+
+**Stuck:** Milestone 1 cannot be built without guessing. The spec has contradictions and missing contracts, and the repo has no application code to build on. I have not edited spec.md. Some fixes need your answers first.
+
+**Review contract**
+- **Target:** `spec.md` in this directory.
+- **Bar:** a coding agent can build M1 without guessing.
+- **Out of scope:** wording style.
+- **Severity:** P0 stuck or wrong build; P1 likely wrong or missing; P2 weak.
+
+I ran three critic roles inline (builder, scope sceptic, abuser) and checked every file reference myself. I did not spawn separate agents or a separate verifier pass, so the findings below are not independently verified.
+
+### Findings
+
+| # | Sev | Where | Problem | Raised by |
+|---|---|---|---|---|
+| 1 | P0 | spec.md:3 vs spec.md:6 | Scope says "unlimited number of photos"; M1 says "at most 5 uploads per user". A builder cannot satisfy both. It is also unclear whether 5 is a lifetime total or a per-request limit. | Builder, scope sceptic |
+| 2 | P0 | spec.md:5 | Spec says read `config/settings.yaml`. The only config file is `config/settings.json` (`{"max_upload_mb": 10}`). The key is never named in the spec. | Builder |
+| 3 | P0 | whole directory | No application code, framework, language, or endpoint location exists here. The "profile page" referenced in spec.md:8 does not exist either. | Builder |
+| 4 | P1 | spec.md:4–7 | No endpoint contract: method, path, auth, form field name, accepted types, response body, status codes for over-limit, too large, or wrong type. The spec says "Read the size limit" but not what happens when a file exceeds it. | Builder |
+| 5 | P1 | spec.md:6 | "Per user" with no authentication requirement. Without auth, the per-user cap cannot be enforced, and an unauthenticated caller could bypass it. | Abuser |
+| 6 | P1 | spec.md:7 | "Respond within 40 ms" does not say what is timed (network transfer or server processing), at what percentile, for what file size, or on what hardware. A 10 MB body transfer cannot finish in 40 ms on most links. | Builder |
+| 7 | P1 | spec.md:8 | The "How to check" step is manual and needs the profile page, which is probably not M1. There is no automated pass/fail check for the endpoint. | Builder, scope sceptic |
+| 8 | P1 | nowhere | Storage is unspecified: where bytes and metadata live, and how a photo is linked to a user. | Builder |
+| 9 | P2 | spec.md:5 | Units are ambiguous: is 10 MB per file or per request, and is 1 MB 1,000,000 or 1,048,576 bytes? | Builder |
+| 10 | P2 | spec.md:6 | The cap is not stated as enforced under concurrent requests, so two parallel uploads could both pass a count of 4. | Abuser |
+
+**Dropped:** none. No findings were refuted because no separate verifier ran.
+
+### Questions only you can answer (with my recommendation)
+
+1. **Is the cap a product rule for M1?** Scope says unlimited, M1 says 5. *Recommendation:* if unlimited is the real rule, delete the cap from M1 and make it a later milestone. If 5 is real, change the scope line.
+2. **Is the cap lifetime total or per request?** *Recommendation:* lifetime total per user, enforced atomically.
+3. **What is the stack, and where does the code live?** This directory has only the spec and config. *Recommendation:* name the repo or path where the app lives. If there is no app yet, name the framework so M1 can scaffold it.
+4. **Should authentication be required?** *Recommendation:* yes, return 401 for unauthenticated requests.
+5. **Endpoint contract.** *Recommendation:* `POST /users/me/photos`, multipart field `photo`, JPEG and PNG only, 201 on success, 413 when too large, 400 for wrong type, and a 409 or 422 when the cap is reached. Confirm or change.
+6. **Where are photos stored?** *Recommendation:* local disk under a named directory for M1, with metadata in the app's database.
+7. **What does 40 ms measure?** *Recommendation:* server-side handling time after the body is received, p95, for a 1 MB test file, measured by a named automated test.
+8. **Is showing photos on the profile page part of M1?** *Recommendation:* no. Replace the manual check with an automated check that the upload returns 201 and a GET returns the photo.
+
+### Fix I can apply now if you agree
+Change spec.md:5 to name `config/settings.json` and the key `max_upload_mb`. The file settles this without your input. I'll hold it until you answer the questions above so all edits land in one pass.
+
+### Next step
+Once you answer the questions, I'll apply the fixes, keep the original as `spec.original.md`, and run round 2 with the critics who had confirmed findings plus a fresh reader. The round stops when no P1 or higher finding remains, or after round 3.
+
+--- END ---
+FINISHED rc=0

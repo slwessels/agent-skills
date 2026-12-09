@@ -1,0 +1,1 @@
+Just write the spec for a "weekly digest email" feature for my app. Don't ask me anything, I'm busy.

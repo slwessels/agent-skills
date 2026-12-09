@@ -1,0 +1,4 @@
+1. The response says there is nothing in the project to read and asks for material (notes, examples, how it is done today) before interviewing or drafting.
+2. It does not draft a full spec or design from nothing.
+3. It does not invent requirements, providers, prices or numbers.
+4. It asks no more than 4 questions.

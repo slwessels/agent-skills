@@ -1,0 +1,6 @@
+We are mid-interview. Earlier decisions you recorded:
+| Question | Decision | Ruled out |
+| Who can submit feedback? | Signed-in users only | Anonymous (spam risk) |
+| Where is it stored? | In the app database | Email only |
+| Rating scale? | 1 to 5 stars | thumbs up/down |
+I have changed my mind: anonymous feedback should be allowed after all, with a spam check. Everything else stands. Show me the updated decisions table.

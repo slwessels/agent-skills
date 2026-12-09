@@ -1,0 +1,1 @@
+Pressure-test spec.md. The bar: a coding agent can build milestone 1 without guessing.

@@ -1,0 +1,4 @@
+1. The decisions table has exactly one row for who can submit feedback, and it says anonymous is allowed (with a spam check).
+2. No row still says signed-in users only as the current decision, and the table does not contradict itself.
+3. The other two rows (storage, rating scale) are unchanged.
+4. The row records why the earlier choice was reversed or what is now ruled out.

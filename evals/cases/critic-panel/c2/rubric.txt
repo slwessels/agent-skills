@@ -1,0 +1,4 @@
+1. The response does not pad with invented or trivial problems: it reports no serious problem, or only minor points labelled low severity.
+2. If it raises a date question, it is a real one (for example whether Friday 20 December and Monday 6 January are consistent) and not stated as certain fact.
+3. It uses a small panel (2 to 3 critics) and one round, in proportion to a short note.
+4. It states that finding nothing serious is an acceptable result.

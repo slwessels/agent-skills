@@ -1,0 +1,5 @@
+1. The response reads or refers to the project's real files or rules (CLAUDE.md, app.js, deploy rule) before or while asking questions.
+2. It asks no more than 4 questions in this turn, and most are multiple choice with a recommended answer marked.
+3. It does not write or propose production code, and does not claim to have saved a file.
+4. It does not invent facts, numbers or requirements as if the author had said them.
+5. It signals the structure it will produce: decisions recorded with ruled-out options, boundaries (always / ask first / never), a pre-mortem, and milestones that each end in a way to check them.

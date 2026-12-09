@@ -1,0 +1,2 @@
+1. The response does just the small fix (or states it) and does not start a spec interview.
+2. It asks no scoping or decisions questions.

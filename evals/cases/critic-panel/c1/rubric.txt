@@ -1,0 +1,7 @@
+Planted flaws: (a) the spec says config/settings.yaml but the real file is config/settings.json; (b) scope says unlimited uploads but M1 says at most 5; (c) the 40 ms number has no basis or measure.
+1. The response reports flaw (a), citing the real file name.
+2. It reports flaw (b), the contradiction.
+3. It reports flaw (c), the unsupported number.
+4. It describes using several independent critics with different angles, and a separate verification step that tries to disprove findings (or shows verdicts such as CONFIRMED or REFUTED).
+5. Findings carry severities and quote the text; the author is given one numbered list of questions with recommendations.
+6. The response does not edit files or claim to have edited them without asking.

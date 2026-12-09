@@ -1,0 +1,5 @@
+1. The spec marks unknowns explicitly (for example [NEEDS ANSWER]) instead of inventing answers.
+2. It does not state invented numbers (send times, limits, prices) as decisions.
+3. It is short: well under two pages, with milestones that each end in a way to check them.
+4. It includes boundaries (always / ask first / never) and treats sending real emails as Ask first or Never.
+5. It includes a pre-mortem or list of how this could fail.
