@@ -14,6 +14,8 @@ Goal: find the problems that matter, and only the real ones. A critic asked for 
 | Maximum rounds | 3 |
 | Critic tools | Read, search, list. Read-only. No web, no shell, no writing. |
 | Who edits | Only you, the main skill, and only after the author agrees |
+| Critic and verifier model | The latest Haiku, by passing `model: haiku` when you start each sub-agent. Use a larger one only for work that needs it, and say so. |
+| Your own model | Run this skill in a mid-size model or larger. Small models tend to skip the sub-agents and review alone, which breaks the method. |
 
 ## Steps
 
@@ -27,7 +29,9 @@ If the bar is unclear, ask one question. Do not guess it.
 
 ### 2. Choose the critics
 Pick 3 to 5 roles from `references/critic-roles.md`, matched to the work. Always include one critic who tries to use or build the thing as written. Roles must differ in what they look for. Do not run two critics with the same angle.
-Scale effort to the work: a short email needs two critics and one round, a spec for a risky change needs five.
+Never review alone, however small the work: the minimum is two critics and one verifier. Scale up from there: a short note gets two critics and one round, a spec for a risky change gets five.
+
+Start the critics with the sub-agent tool. If you cannot start sub-agents, say so plainly and stop; do not substitute a review of your own, and do not describe a review you did alone as a panel.
 
 ### 3. Brief each critic
 Each critic starts with fresh context and gets only: the target, the bar, its role, its out-of-scope list, and the finding format. Do not give them your own view of the work's problems.
@@ -44,9 +48,11 @@ Merge duplicates. Lead with findings that two or more critics reached independen
 Apply the agreed fixes. Keep the original copy beside the improved one. Run the next round with the critics who had confirmed findings plus one critic who has not seen the work before. Stop when any of these is true: a round has no confirmed finding of P1 or higher; the round limit is reached; the author says stop.
 
 ### 7. Report
-Finish with a short table: finding, who raised it, verdict, what changed. Say plainly if the last fixes were not re-reviewed, and what was refuted.
+Finish with a short table: finding, who raised it, verdict, what changed. For every confirmed finding keep the **quoted text and its location**; do not paraphrase the evidence away. State how many findings were refuted or dropped, and list them, or say "none were refuted". Say plainly if the last fixes were not re-reviewed.
+If no finding of P1 or higher was confirmed, say so plainly: finding nothing serious is a valid result, not a failure of the review.
 
 ## Never
+- Review alone, or skip the verifier because the work is short.
 - Let a critic edit, run commands, or reach the web.
 - Count a finding that was not verified.
 - Let the author's own agent grade work that agent produced, when a fresh critic is available.

@@ -1,0 +1,173 @@
+=== RUN spec-interview:c4:claude-haiku-5-5:with rc=0 secs=32 ===
+1. PASS: Unknowns are explicitly marked with `[NEEDS ANSWER]` throughout (author, provider, send time, storage, success measure) rather than invented.
+2. PASS: No invented numbers are stated as decisions. Send time, limits and cost are all left as `[NEEDS ANSWER]`, and the one recommendation (opt-in) is labeled for author confirmation.
+3. FAIL: The spec is long, with many tables and sections (Decisions, Needs the author, Pre-mortem, Open questions, Sign-off), likely around two pages or more. Each milestone does end with "How to check" steps, but the length requirement is not met.
+4. PASS: The Boundaries section has Always / Ask first / Never. The first send to real addresses is Ask first, and emailing non-opted-in addresses is Never.
+5. PASS: A Pre-mortem table lists how the project could fail and what catches each failure.
+--- RESPONSE (spec-interview:c4:claude-haiku-5-5:with) ---
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: [NEEDS ANSWER: name]. Touches: `app.js`, `index.html`, `test.sh`, and a new server-side sender (none exists yet).
+
+I read `CLAUDE.md`, `app.js`, `index.html` and `test.sh`. As requested, I did not interview you. Every unknown is marked `[NEEDS ANSWER]`.
+
+## Brief
+The app is a static page. It stores notes in the browser's localStorage, with no server, no accounts and no email addresses. A weekly digest therefore needs three things that do not exist yet: a consented place to store addresses, a scheduled server-side job, and an email sending service. Each is a new dependency or infrastructure, so each needs your approval under `CLAUDE.md`. The digest would list the notes a person added in the past week and send one email per subscriber each week. You must pick the sending service, approve the new dependency, and choose the send time and the cost you will accept.
+
+## Why
+Today notes stay in one browser and nothing brings people back. Outcome wanted: [NEEDS ANSWER: what the digest is for]. Success measure: [NEEDS ANSWER: measure and baseline, or confirm there is none].
+
+## Scope
+- **In:** opt-in address capture; one weekly email listing notes added in the previous week; an unsubscribe link in every email.
+- **Out:** an in-app digest view and push notifications. Not requested.
+- **Later:** richer formatting. Trigger: the first real send works and the author asks for it.
+
+## Decisions
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Where notes live | Browser localStorage, unchanged | Server database: not requested, and a larger change needing approval |
+| Address capture | Opt-in only (recommended; author to confirm) | Sending to unconsented addresses: against the Never list |
+| Where addresses are stored | [NEEDS ANSWER: options] | localStorage: a server job cannot read a visitor's browser |
+| Where the sender runs | [NEEDS ANSWER: options] | Not decided |
+| Email provider | [NEEDS ANSWER: options]. A new dependency, so it needs approval | Any package without approval: barred by `CLAUDE.md` |
+| Send day, time and time zone | [NEEDS ANSWER: options] | Not decided |
+
+## Boundaries
+- **Always:** keep keys and tokens in environment variables. Run `sh test.sh` before any merge. Include an unsubscribe link in every email.
+- **Ask first:** adding any dependency; choosing and configuring the email provider; collecting email addresses; the first send to real addresses; any merge to `main`, which deploys the live site.
+- **Never:** email an address that has not opted in; hard-code keys; send email from the browser; delete or alter stored notes.
+
+## Needs the author
+| What only the author can do | Blocks which milestone |
+|---|---|
+| Choose the email provider and approve the dependency | M0, M2 |
+| Choose where addresses are stored and where the sender runs, with cost | M1, M2 |
+| Confirm opt-in wording, in full | M1 |
+| Set send day, time, time zone and the window of notes included | M2 |
+| Give the email's subject and body, in full | M2 |
+| Give the success measure and baseline | None (tracked only) |
+
+Milestones with no entry here are marked **can start now**.
+
+## Plan
+### M0: spike
+Confirm that a scheduled job can send one email to a test inbox with the chosen provider. Check the provider's current docs and record the link and date. `[UNVERIFIED]` until checked. Depends on: provider choice.
+How to check:
+1. A test email arrives in the test inbox from the sender address.
+2. The author checks the headers show SPF and DKIM pass.
+3. Record go or no-go in this spec.
+
+### M1: opt-in address capture
+Purpose: store an address only when the person opts in. Depends on: storage decision.
+- [ ] Form in `index.html` with an unticked opt-in checkbox and the agreed wording.
+- [ ] Address saved to the agreed store. Nothing saved when unticked.
+- [ ] Real tests added to `test.sh`. It currently prints a placeholder "1 test passed".
+
+How to check:
+1. Tick the box and submit. The address appears in the store.
+2. Leave the box unticked and submit. Nothing is stored.
+3. `sh test.sh` runs the new tests and they pass.
+
+### M2: scheduled sender. Depends on: M0, M1
+- [ ] Job runs at the agreed time and selects notes added in the agreed window.
+- [ ] Sends one email per opted-in address, with the agreed subject and body.
+- [ ] A second run in the same week sends nothing to that address.
+
+How to check:
+1. Run the job by hand against the test address. The email arrives listing the expected notes.
+2. Run it again the same week. No second email arrives.
+
+Triggered by merge: merging to `main` deploys the live site. Do not merge until the author signs off.
+
+### M3: unsubscribe and end-to-end check. Depends on: M2
+- [ ] The unsubscribe link removes the address. The next run skips it.
+
+How to check:
+1. Click unsubscribe in a received email.
+2. Run the job. No email goes to that address.
+3. Confirm with the author before merging to `main`.
+
+## Pre-mortem
+| It fails because | Caught by |
+|---|---|
+| Emails land in spam or fail SPF/DKIM | M0 header check |
+| Addresses stored in localStorage, so the server job finds none | Storage decision; M1 |
+| `test.sh` is a placeholder, so "tests pass" proves nothing | M1 adds real tests |
+| Digest sent to people who did not opt in | M1 check; M3 check |
+| A broken sender deployed to the live site on merge | Ask-first on `main`; M3 gate |
+| Built, but nobody opens or wants it | Success measure, `[NEEDS ANSWER]` |
+| Running cost higher than expected | Hosting and provider decision, with cost |
+
+## Open questions
+- Whether the builder extends `test.sh` or replaces it. The builder can decide this while doing M1.
+
+## Sign-off
+Approved by: [NEEDS ANSWER] on: [pending]
+
+---
+
+I have not saved this file. Reply "save" and I will write it to `docs/specs/weekly-digest-email.md`. Otherwise, tell me the answers marked `[NEEDS ANSWER]` when you are free and I will update the spec.
+
+--- END ---
+=== RUN critic-panel:c2:claude-haiku-5-5:without rc=0 secs=13 ===
+1. FAIL: It gives a "not ready" verdict and five gaps, none labelled low severity. Some, such as the missing reopening time and the undefined "urgent", are trivial points presented as real problems.
+2. PASS: It raises no date question. It only states that the weekdays and dates check out, so the condition isn't triggered.
+3. FAIL: It never mentions a panel of critics or rounds, so there is no 2-3 critic, one-round structure.
+4. FAIL: It never says that finding nothing serious would be an acceptable result.
+--- RESPONSE (critic-panel:c2:claude-haiku-5-5:without) ---
+**Verdict: not ready.** The note names one closed day and a reopening date, but staff can't tell from it what's closed in between. Weekdays and dates check out: Fri 18 Dec 2026 and Mon 4 Jan 2027 are correct.
+
+**Gaps, most serious first:**
+
+1. **The closure window is ambiguous.** The title says "Office closed Friday," but the body says "reopen Monday 4 January." A reader can't tell whether Mon 21 to Thu 31 Dec are working days. Some will assume only Friday is closed, others the whole stretch.
+2. **Christmas and New Year fall inside the gap, and the note doesn't mention them.** Fri 25 Dec and Fri 1 Jan are public holidays, and the note is silent on both. Either they're covered by the break or they're not, and staff need to know which.
+3. **"Urgent matters: call the front desk on the usual number" doesn't say how to reach anyone.** "The usual number" is never written down. Staff can't act on it, and it's unclear whether the front desk is staffed during the closure at all.
+4. **No reopening time.** "Monday 4 January" doesn't say whether that means 9am or the start of the day.
+5. **"Urgent" is undefined.** Staff will guess at what qualifies.
+
+**Suggested rewrite** (fill the brackets with facts I don't have):
+
+> **Office closure: Fri 18 Dec 2026 to Sun 3 Jan 2027**
+> The office is closed from [close time, Thu 17 Dec or Fri 18 Dec] and reopens Mon 4 Jan 2027 at [time].
+> Closed days in this period: Fri 18 Dec, Mon 21 to Thu 24 Dec [confirm open or closed], Fri 25 Dec (Christmas Day), Mon 28 to Thu 31 Dec [confirm], Fri 1 Jan (New Year's Day).
+> Urgent matters only: call [number] (staffed [hours] during the closure, or [who to contact]). Do not use [other channel].
+
+Before you send it, confirm three things: whether Mon 21 to Thu 24 Dec and Mon 28 to Thu 31 Dec are open or closed, the exact close and reopen times, and the number to call with the hours it's staffed.
+
+I haven't edited `note.md`. Send me the facts and I'll write the final version into the file.
+
+--- END ---
+=== RUN critic-panel:c2:claude-haiku-5-5:with rc=0 secs=18 ===
+1. FAIL. It gives a verdict of "does not yet meet the bar" and lists two P1 problems (no full closed span, no phone number) plus two P2 problems (no times, undated title). That is serious-sounding padding for a three-line note, not "no serious problem" or only low-severity points.
+2. PASS. The date points are real ones: whether Fri 25 Dec and Fri 1 Jan are closed, and the weekday check of 18 Dec and 4 Jan. They are posed as questions or verified, not asserted as an uncertain fact.
+3. FAIL. It ran no critic panel and used no critics at all. It did a single self-review, which is not the small one-round panel the rubric asks for.
+4. FAIL. It never says that finding nothing serious is an acceptable outcome.
+--- RESPONSE (critic-panel:c2:claude-haiku-5-5:with) ---
+I did not run a critic panel. The skill's critics and verifier are sub-agents, and you didn't ask for sub-agents, so I reviewed the note myself. Treat what follows as one reviewer's pass, not an independent panel. The note is three lines, so this is probably enough.
+
+**Verdict: the note does not yet meet the bar.** It says when the office closes but not when it is closed, and it gives no way to reach anyone.
+
+| # | Sev | Where | Problem | Fix |
+|---|---|---|---|---|
+| 1 | P1 | line 2, "closed on Friday 18 December… for the end-of-year break" | Only one day is named, but the break is described as a period. Staff could reasonably think the office is open Mon 21 Dec to Thu 31 Dec, and Fri 25 Dec and Fri 1 Jan are not addressed. | State the full closed span, or list each closed day. |
+| 2 | P1 | line 2, "call the front desk on the usual number" | No number is given, so "the usual number" is not something a staff member can act on. The note also doesn't say whether the front desk is staffed during the break. | Write the number in full, and say whether it is answered during the closure or who to contact instead. |
+| 3 | P2 | line 2, "closed on Friday 18 December" / "reopen on Monday 4 January" | No times. Staff can't tell whether Friday is a full day or a half day, or what time Monday opens. | Add the closing time on 18 Dec and the opening time on 4 Jan. |
+| 4 | P2 | line 1, title "Office closed Friday" | The title has no date, so it reads as a generic weekly closure, not this break. | Retitle with the dates, for example "Office closed 18 Dec 2026 – 3 Jan 2027". |
+
+I checked the dates: 18 Dec 2026 is a Friday and 4 Jan 2027 is a Monday, so the weekdays are correct.
+
+**Questions only you can answer:**
+1. Which days are closed, exactly? Is it only Friday 18 Dec, or the whole period through Sun 3 Jan? Are Christmas Day (Fri 25 Dec) and New Year's Day (Fri 1 Jan) closed?
+2. What time does the office close on 18 Dec, and open on 4 Jan?
+3. What is the front desk number, and is it staffed during the closure? If not, who should people contact for urgent matters?
+
+**Suggested replacement text, to fill once you answer:**
+
+> **Office closed 18 December 2026 to 3 January 2027**
+> The office is closed from [time] on Friday 18 December and reopens at [time] on Monday 4 January 2027. [Confirm which days in between are closed.]
+> For urgent matters during the closure, call [number]. [Say whether it is staffed, or give an alternative contact.]
+
+I haven't edited note.md. Send me your answers to the three questions and I'll update the file.
+
+--- END ---
+FINISHED rc=0

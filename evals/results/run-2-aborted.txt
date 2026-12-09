@@ -1,0 +1,2 @@
+=== RUN spec-interview:c1:claude-haiku-5-5:with rc=0 secs=13 ===
+FINISHED rc=137

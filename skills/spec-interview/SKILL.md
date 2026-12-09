@@ -22,10 +22,12 @@ Say in one sentence what you understood. Read what exists: the project's instruc
 If there is nothing real to read, ask for material (notes, examples, screenshots, how it is done by hand today) before going on. Do not interview on empty ground.
 
 ### 2. Interview
+Open by telling the author in one line what you will produce: decisions with options ruled out, boundaries, a pre-mortem, and milestones that each end with how to check them.
 Ask in batches of up to four questions. Prefer multiple choice, always with your recommended answer marked, so the author can reply "ok to all". Use open questions only where the answer cannot be listed.
 Cover: the real problem and what changes if it works; who uses it and where; what is in and what is out; the data it touches; what already exists that it must fit; what "done and good" looks like.
 Never ask what the code can answer. If the author does not know, write `[NEEDS ANSWER: question]` in the spec. Never invent an answer, a number or a source.
 Stop asking when you could draft every section without guessing.
+If the author says not to ask anything, do not interview: write one short draft, mark every unknown `[NEEDS ANSWER]`, and keep to the length limit. Give no numeric default (times, limits, prices, sizes): write `[NEEDS ANSWER: options]` instead.
 
 ### 3. Record decisions
 Keep a table: question, decision, **options ruled out and why**. Replace an earlier row when the author reverses a call, so the table never contradicts itself.
@@ -34,7 +36,7 @@ Keep a table: question, decision, **options ruled out and why**. Replace an earl
 Write three short lists for the builder: **Always**, **Ask first**, **Never**. Include anything touching real data, money, sign-in, or real-world actions (sending, posting, paying): those are Ask first or Never unless the author says otherwise.
 
 ### 5. Draft the spec
-Use `references/spec-template.md`. Keep it proportionate: a small change gets a one-page spec. Every requirement must trace to a stated need or a recorded decision, or be cut.
+Use `references/spec-template.md`, and leave out any section that has nothing in it. Keep it short: a small change gets one page, a large one at most two pages (about 100 lines). With no input from the author, stay under 80 lines. More milestones is not more rigour. If it needs more, split it into separate specs, each with its own sign-off. Every requirement must trace to a stated need or a recorded decision, or be cut.
 Milestones: each is small enough for one working session, can be merged on its own, and ends with **How to check** (two to five steps with what the author will see, or a command and its expected result). Anything conditional is its own later milestone.
 Acceptance criteria use WHEN / THEN wording. Every number is final or marked `[NEEDS ANSWER]`.
 Copy that the user will see is written out in full.

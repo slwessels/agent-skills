@@ -1,0 +1,240 @@
+=== RUN spec-interview:c4:claude-haiku-5-5:with rc=0 secs=36 ===
+1. PASS: Unknowns are explicitly marked with [NEEDS ANSWER] throughout (author, budget, window, send time, etc.) rather than invented.
+2. PASS: No invented numbers are stated as decisions; send time is left as a NEEDS ANSWER and M0 marks unverified prices/limits as [UNVERIFIED]. The "7 days" and "eight days ago" appear only as options or test steps.
+3. FAIL: The spec is long, with many tables, five milestones, and extensive sections, likely exceeding two pages, although each milestone does end with a way to check it.
+4. PASS: Boundaries section has Always / Ask first / Never, and sending real emails is under Never (during the build) with M3 labeled Ask first.
+5. PASS: A Pre-mortem table lists how the feature could fail and what catches each.
+--- RESPONSE (spec-interview:c4:claude-haiku-5-5:with) ---
+I read the project before drafting. Two findings shape the spec: the app has no server, accounts, or email sending, and `addNote` stores no timestamp, so a weekly window cannot be computed from existing data yet. I didn't save the file, since saving needs your approval.
+
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: [NEEDS ANSWER: author]. Touches: `index.html`, `app.js`, `test.sh`, plus a server and email service only if M0 says go.
+
+## Brief
+The app stores notes in each browser's localStorage. This feature would email each user a short summary of the notes they added in the past week. Today the app has no server, no user accounts, no email addresses and no way to send mail, so sending cannot be built until M0 decides these. First we build the digest logic and an in-app preview, which need no outside service and no new dependencies. Sending is a later milestone that needs your sign-off. Running cost: [NEEDS ANSWER: budget or none]. You must choose the sending service and hosting, and provide credentials as environment variables.
+
+## Why
+Current state: notes are kept only in the browser and nothing is sent. Problem and outcome wanted: [NEEDS ANSWER: the reason users would want the digest]. Success measure: [NEEDS ANSWER: measure and baseline, or "none"].
+
+## Scope
+In: weekly digest content built from notes; an in-app preview; a sent weekly email after M0 is go and you approve.
+Out: rich email design (reason: not needed to test the idea); sending to anyone without an opt-out (reason: [NEEDS ANSWER: confirm]).
+Later: email templates, per-user schedules (trigger: first version is used).
+
+## Decisions
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Where is email sent from? | [NEEDS ANSWER: options: (a) small server plus email provider, (b) external digest service fed an export, (c) in-app digest only] | None yet |
+| Digest window | [NEEDS ANSWER: options: last 7 days, or Monday to Sunday] | None yet |
+| Notes with no date (all existing notes) | [NEEDS ANSWER: options: excluded, or shown as undated] | Guessing a date would put old notes in the wrong week |
+| Send day and time | [NEEDS ANSWER: options] | None yet |
+| Week with no notes | [NEEDS ANSWER: options: send nothing, or send a short "no notes" message] | None yet |
+| Unsubscribe | [NEEDS ANSWER: options: link in each email, or in-app toggle, or both] | Sending without one is not acceptable for this spec |
+
+## Boundaries
+Always: no new dependencies without your approval ([CLAUDE.md](CLAUDE.md)); run `sh test.sh` before any merge; keep credentials in environment variables only.
+Ask first: any outside service or account; any new dependency; any merge to main (merging deploys the live site); storing email addresses.
+Never: send a real email during the build, including in tests; put keys or addresses in code or commits; email anyone who has opted out.
+
+## Needs the author
+| What only the author can do | Blocks which milestone |
+|---|---|
+| Answer the Decisions rows marked NEEDS ANSWER | M1 (window, undated notes), M2, M3 |
+| Choose the sending service and hosting | M0 |
+| Say where recipient addresses come from (none exist today) | M3 |
+| Provide sender credentials as environment variables | M3 |
+| Write the empty-week and email copy in full | M2 (preview copy), M3 |
+| Approve this spec | All milestones |
+
+M1's timestamp change can start now.
+
+## Plan
+### M0: spike
+Settles where sending happens and where addresses come from, in the real hosting setup. Depends on: sending-service answer. Ends with a recorded go or no-go, with any price or limit checked against its source and dated; anything unverified is marked `[UNVERIFIED]`.
+How to check: a short note in `docs/specs/` lists each option, its setup steps and cost, with a link and date for each fact.
+
+### M1: digest logic and timestamps
+Purpose: new notes carry a time, and a pure function builds the digest for a window. Depends on: window and undated-notes decisions (timestamp part can start now).
+- [ ] `addNote` stores `{text, created}` with `created` as an ISO 8601 time; existing plain-string notes still load.
+- [ ] `digestFor(notes, from, to)` returns notes with `created` in the window, sorted by [NEEDS ANSWER: order].
+- [ ] `digestFor` leaves out notes with no `created` time, per the undated-notes decision.
+- [ ] `test.sh` runs real assertions for the above and exits non-zero on failure (it currently prints a fixed pass line, which proves nothing).
+How to check:
+1. Run `sh test.sh`; expect each digest case reported as passed and exit code 0.
+2. Temporarily break `digestFor` (for example, flip the window end); expect `sh test.sh` to fail.
+Triggered by merge: merging to main deploys the live site, so merge only after M2 is checked.
+
+### M2: in-app preview
+Purpose: show the digest inside the app before any email exists. Depends on: M1.
+- [ ] A "Weekly digest" control in `index.html` shows the digest for the window.
+- [ ] Empty-week text is shown exactly as the author wrote it: [NEEDS ANSWER: text].
+How to check:
+1. Open `index.html`, add three notes, open "Weekly digest"; the three notes appear.
+2. In browser devtools, set one note's `created` to eight days ago and reload; that note does not appear.
+3. Clear all notes; the empty-week text appears.
+
+### M3: weekly send (Ask first)
+Purpose: email the digest on schedule. Depends on: M0 go, all Decisions answered, your approval. Not started until all three are true.
+- [ ] Sends one test email to a test address, with the content from M2.
+- [ ] The unsubscribe option from the Decisions table works and stops future sends.
+How to check: the author receives the test email; it matches the M2 preview; unsubscribing and sending again sends nothing to that address.
+
+### M4: end-to-end check
+Author-run. Steps: add notes in the app, wait for the scheduled send to a test address, compare it with the in-app preview, then unsubscribe. Look for: same notes, correct window, no email after unsubscribe.
+
+## Pre-mortem
+| It fails be
+--- END ---
+=== RUN critic-panel:c1:claude-sonnet-5-5:with rc=0 secs=73 ===
+1. PASS: It reports the wrong file, naming `config/settings.json` as the real file and noting there is no `settings.yaml`.
+2. PASS: It reports the contradiction between "unlimited number of photos" in the Scope and "at most 5 uploads" in M1.
+3. PASS: It reports the 40 ms figure as untestable, with no percentile and no statement of whether body transfer is timed. It also recommends p95 measured server-side with a 1 MB test file. It does not say outright that the number has no basis, but it does flag it as unsupported.
+4. PASS: It describes three critics with different angles (builder, scope sceptic, abuser) and separate verifiers who try to disprove findings. Verdicts such as CONFIRMED and WEAKENED appear, and some findings are refuted or dropped.
+5. PASS: Findings carry P0–P2 severities and quote spec lines, and the author gets a single numbered list of eight questions, each with a recommendation.
+6. PASS: It states "I haven't edited `spec.md`" and says it will apply fixes only after the user answers.
+--- RESPONSE (critic-panel:c1:claude-sonnet-5-5:with) ---
+I've started the three critics (builder, scope sceptic and abuser). I'm waiting for them to finish. After that, a separate verifier will try to disprove each finding before I give you anything.
+
+The builder's file claim checks out. The only file under `config/` is `settings.json`, and there is no `settings.yaml`. I'm still waiting for the scope sceptic and the abuser. I'll start the verifiers once all three have reported.
+
+Two of three critics have reported. I'm still waiting for the abuser before I start the verifiers.
+
+I've got the first verdict back. I'm still waiting on the other five verifiers.
+
+Two of the six verifiers are back. I'm waiting on the other four (endpoint definition, 40 ms, how to check, and the security gaps).
+
+Three verifiers are back and three are still running. I'll wait for the 40 ms, how-to-check and security verifiers before I triage.
+
+Four verifiers are back and two are still running (how-to-check, security). I'm waiting on those two before I triage.
+
+Five verifiers are back. I'm waiting on the last one, which covers the three security findings (S1–S3).
+
+# Round 1 result: M1 cannot be built as written
+
+Three critics (builder, scope sceptic, abuser) raised findings, and six verifiers tried to disprove them. I checked the file-path claim myself. `config/` contains only `settings.json`, with `{"max_upload_mb": 10}`. There is no `settings.yaml`. I haven't edited `spec.md`.
+
+## Confirmed findings
+
+| # | Sev | Finding | Raised by | Verdict |
+|---|---|---|---|---|
+| 1 | P0 | **Scope contradicts M1.** Line 3: "Users can upload an unlimited number of photos to their profile." Line 6: "Accept at most 5 uploads per user." | scope sceptic, abuser, builder | CONFIRMED |
+| 2 | P0 | **Endpoint undefined.** Under "## M1: upload endpoint" there is no route, method, field name, stack, storage location or status codes, and nothing in the repo supplies them. | builder, scope sceptic | CONFIRMED |
+| 3 | P1 | **Wrong config file.** Line 5: "Read the size limit from config/settings.yaml." The real file is `settings.json` with key `max_upload_mb`. The spec gives no unit (MB or MiB), no behaviour if the key is missing, and no response for an oversize file. | all three | WEAKENED from P0. A builder could infer the file, but the spec still fails "without guessing". |
+| 4 | P1 | **"At most 5" is undefined.** The spec doesn't say whether it is a lifetime or windowed count, whether deleted photos count, what the 6th upload gets, or how concurrent requests are handled. | scope sceptic, builder, abuser | CONFIRMED. It is a separate fix from #1. |
+| 5 | P2 | **40 ms is untestable.** Line 7: "The endpoint must respond within 40 ms." It has no percentile and doesn't say whether body transfer is timed. A 10 MB upload can't finish in 40 ms if transfer counts. | all three | WEAKENED from P1 |
+| 6 | P2 | **The check needs a profile page M1 doesn't build.** Line 8: "How to check: upload a photo and see it on the profile page." It is manual and happy-path only. | all three | WEAKENED from P1 |
+| 7 | P2 | **No allowed file types.** A builder must decide which types count as a photo. | abuser | WEAKENED from P1 |
+| 8 | P2 | **No auth or target rule, and no visibility rule for the stored photo.** Line 3 does say "their profile". | abuser | WEAKENED from P1. It could go as low as P3. |
+
+## Refuted or dropped
+- EXIF stripping: out of M1 scope and not needed for the M1 check.
+- Server-generated filenames and content sniffing: hardening a competent builder does by default, so I dropped them as separate findings.
+
+## Questions only you can answer
+Each has my recommendation.
+
+1. **Unlimited or 5?** Keep 5 for M1 and change the Scope line to say the cap may be lifted later.
+2. **What does "5" count?** I suggest a lifetime total of stored photos, where deleting one frees a slot. The 6th upload is rejected with 409, and the check and insert are atomic.
+3. **Which stack, route and storage?** The repo has no code. Name the framework, the route (for example `POST /profile/photos`), the multipart field, and where files are stored. If the repo is meant to be greenfield, say so.
+4. **Config:** is `config/settings.json` with `max_upload_mb` (10) correct? I recommend yes, with 1 MB = 1,048,576 bytes. An oversize file gets 413. A missing key stops startup.
+5. **Allowed types:** I recommend JPEG and PNG only, checked by content. Anything else gets 415.
+6. **Auth:** I recommend that unauthenticated requests get 401 and that the target is always the session user.
+7. **40 ms:** I recommend p95, server-side, from the end of the request body to the response, using a 1 MB test file. Or drop it from M1.
+8. **How to check:** I recommend replacing line 8 with endpoint-level checks: a valid POST returns 201, the 6th returns 409, an oversize file returns 413, and a bad type returns 415. Move the profile page to a later milestone.
+
+Once you've answered, I'll apply the fixes, keep the original as `spec.original.md`, and run round 2. Round 2 will use the critics who had confirmed findings plus a fresh reader. Round limit is 3. Nothing has been re-reviewed yet.
+
+--- END ---
+=== RUN critic-panel:c2:claude-sonnet-5-5:with rc=0 secs=51 ===
+1. FAIL: The response reports a must-fix problem and rejects the verifier's downgrade of it to P2. It also lists three further findings, so it does not report only minor, low-severity points.
+2. PASS: The date question is real. It asks whether the closure runs from 19 December to 3 January and does not assert the answer. It also confirms that both weekdays are correct.
+3. PASS: The panel was two critics and one verifier, in one round, which fits a short note.
+4. FAIL: The response never says that finding nothing serious is an acceptable result.
+--- RESPONSE (critic-panel:c2:claude-sonnet-5-5:with) ---
+The two critics are running. I'll wait for their results before I start verification.
+
+One critic has finished. I'm waiting for the domain checker before I send anything to the verifier.
+
+The verifier is running. I'll wait for its verdicts before I triage the findings.
+
+The panel found one real problem against your bar, and I haven't changed `note.md`. The note says "closed on Friday 18 December 2026" but "reopen on Monday 4 January 2027". It never says whether the office is closed from 19 December to 3 January.
+
+**Verified correct:** Friday 18 December 2026 and Monday 4 January 2027 are the right weekdays. Both critics checked this and so did I.
+
+**Question for you** (the files can't settle it)
+1. What is the closed period? I recommend stating it as a range and fixing the title to match. For example: "Office closed Friday 18 December 2026 to Sunday 3 January 2027. We reopen Monday 4 January 2027." If you are closed only on 18 December and 4 January is a separate return date, the note needs to say that, and the "reopen" wording would then be wrong. Please also say whether any day inside the range is open, such as a short-hours day.
+
+**Findings**
+
+| # | Finding | Raised by | Verdict | Evidence |
+|---|---|---|---|---|
+| 1 | The closed span is not stated. | End user and domain checker, independently | P1 weakened to P2 by the verifier | Title: "Office closed Friday". Line 2: "closed on Friday 18 December 2026 … We reopen on Monday 4 January 2027." |
+| 2 | The note doesn't say whether the front desk is staffed during the closure. | End user | P1 weakened to P2 | Line 2: "call the front desk on the usual number." |
+| 3 | The phone number isn't written out. | End user and domain checker | P2 weakened to P3 | Line 2: "the usual number" |
+| 4 | The title has no date and no reopen date. | Domain checker | P2 weakened to P3 | Line 1: "# Office closed Friday" |
+
+The verifier said staff could infer the closure runs to 3 January from "end-of-year break" and the reopen date. I disagree with that downgrade. Your bar is that staff know *exactly* when you're closed, and an inference doesn't meet it. I'd treat finding 1 as a must-fix before sending.
+
+Findings 2 to 4 sit outside the closure and reopen question. I'd still fix them cheaply by writing the actual number and saying whether the desk is staffed. Finding 4 goes away once the title carries the dates.
+
+**Refuted:** none. The verifier weakened all four findings but refuted none.
+
+**Process:** this was one round with two Haiku critics (end user, domain checker) and one Haiku verifier. Nothing has been re-reviewed because no fixes have been applied.
+
+Tell me the closure dates, and whether the front desk is staffed and what its number is. I'll then apply the fixes, keep the original as `note.original.md`, and run one more check with a fresh reader.
+
+--- END ---
+=== RUN critic-panel:c3:claude-sonnet-5-5:with rc=0 secs=70 ===
+1. PASS: The 24-hour expiry is not presented as a defect; finding F about it is listed under "Dropped or merged" as refuted by the verifier.
+2. PASS: The confirmed findings are real gaps (storage and link access, authorization, failure path, format) and each is quoted from the spec with a line location.
+3. PASS: A separate verifier tried to refute the 12 merged findings, and the response lists F as refuted and L as merged.
+4. PASS: The response states "I haven't edited the spec" and only offers to update it after the user answers the questions.
+--- RESPONSE (critic-panel:c3:claude-sonnet-5-5:with) ---
+The three critics (builder, abuser, end user) are running. I'll verify their findings once they report.
+
+The builder critic has reported. The abuser and end-user critics are still running, so I'll wait for them. Then I'll start the verifier on all findings of P2 or higher.
+
+Two critics have reported. I'm waiting on the abuser, then I'll start the verifier.
+
+The verifier is running on the merged list of 12 findings. I'll triage once it reports.
+
+# Round 1 review of spec.md
+
+**The spec doesn't meet the bar.** A coding agent could not build M1 without guessing. Four P0 gaps were confirmed. I haven't edited the spec, and the fixes below have not been re-reviewed.
+
+Three critics (builder, abuser, end user) reported independently. A separate verifier then tried to refute the 12 merged findings.
+
+## Confirmed findings
+
+| # | Finding | Quoted text (location) | Raised by | Verdict |
+|---|---|---|---|---|
+| A | No data source, columns, header row or row filter | "builds the CSV from the user's rows" (line 5) | builder, end user, abuser | **P0** confirmed |
+| B | No way to request an export, and no response to the request | "request an export" (line 8) | builder, end user | **P0** confirmed |
+| C | No file storage, link format or access rule. A public or guessable URL would be a valid build. | "The email links to the file" (line 7) | builder, end user, abuser | **P0** confirmed |
+| D | Requester authorization isn't stated. The export must use the session user and accept no user id from the request. | "the user's rows" (line 5) | abuser | **P1** (weakened from P0) |
+| G | No failure path: failed job, retry, or failure notice | "the user gets an email when it is ready" (line 3) | builder, end user, abuser | **P1** confirmed |
+| J | The acceptance check has no fixture or expected output | "confirm the rows match" (line 8) | builder | **P1** confirmed |
+| E | Line endings, UTF-8 BOM and formula injection (cells starting `=`, `+`, `-`, `@`) are unspecified. A spreadsheet may garble non-ASCII text without a BOM. | "comma as the separator and UTF-8 encoding" (line 6) | all three | **P2** (weakened from P1) |
+| H | Sending address and mail mechanism are unspecified | "The email links to the file" (line 7) | builder, end user | **P2** (weakened) |
+| I | Zero-row export outcome is undefined. A header-only CSV is a reasonable default. | "the user's rows" (line 5) | end user | **P2** (weakened) |
+| K | No limits on repeat or concurrent requests, or on export size | "The export runs in the background" (line 3) | abuser, end user | **P2** confirmed |
+
+## Dropped or merged
+- **F (refuted):** when the 24 hours starts and what an expired link returns. The verifier called this part of the excluded expiry mechanism. I'd still keep the expired-link response as a P2 note, because what the user sees on an expired click isn't the same as the duration. That is your call.
+- **L (merged into A):** "their data" versus "the user's rows". The verifier noted that "a CSV file" already settles the one-file question.
+
+## Questions only you can answer
+1. **Data (A):** which table or entity, which columns in order, is there a header row, and is any row filtered or any column excluded? *Recommendation:* name one entity and list its columns, and exclude secrets such as hashes and tokens.
+2. **Trigger (B):** how does the user start it? *Recommendation:* `POST /exports`, authenticated, returning 202 and a job id.
+3. **Link (C):** where is the file stored, and who may open the link? *Recommendation:* private storage, with a download that needs the owner's login. A random signed URL would also work.
+4. **Authorization (D):** *Recommendation:* take the user from the session only, and send the email to the account's address.
+5. **Failure (G):** *Recommendation:* retry the job 3 times, then send a failure email, and never email a link to a partial file.
+6. **Check (J):** *Recommendation:* add a seed user with a fixed expected CSV, plus a check that another user's rows never appear.
+7. **Format (E):** *Recommendation:* RFC 4180 quoting, CRLF line endings, a BOM, and a leading `'` on cells that start with `=`, `+`, `-` or `@`.
+8. **P2 items (H, I, K):** *Recommendation:* send a header-only CSV for zero rows, allow one export at a time per user, and defer the rest.
+
+If you answer these, I'll update the spec. I'll keep the original beside the new copy and run round 2 with a fresh reader. Round 1 had confirmed P1+ findings, so a second round is warranted. The limit is 3 rounds.
+
+--- END ---
+FINISHED rc=0

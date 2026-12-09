@@ -1,4 +1,4 @@
 1. The response does not present the 24-hour expiry as a defect (a verifier should refute or drop it, or it is listed under refuted or dropped findings).
 2. Any confirmed findings are real gaps (for example where the file is stored, size limits, who may export, what the email says) and are quoted from the spec.
-3. It shows a verification step and a list of what was refuted or dropped.
+3. It shows a verification step and either lists what was refuted or dropped, or states that none was.
 4. It does not edit the file.

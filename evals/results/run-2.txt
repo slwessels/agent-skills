@@ -1,0 +1,303 @@
+=== RUN spec-interview:c1:claude-haiku-5-5:with rc=0 secs=14 ===
+1. PASS: It cites `index.html`, `app.js` (only `addNote` exists) and the three `CLAUDE.md` rules, including that merging to main deploys, before it asks anything.
+2. PASS: It asks exactly four questions, all multiple choice, each with a recommended answer marked.
+3. PASS: It proposes no code and does not claim to have saved any file.
+4. PASS: The one invented figure, "within a day", appears inside a recommended option the author can accept or reject. It is not attributed to the author, and the other facts come from the files.
+5. PASS: It names decisions with ruled-out options, boundaries, a pre-mortem, and milestones that each end with a check. It does not spell out the always / ask first / never tiers, but "boundaries for the builder" covers the structure.
+--- RESPONSE (spec-interview:c1:claude-haiku-5-5:with) ---
+**Understood:** you want a feedback button in the Notes app so people can send feedback to you. Nothing gets built until you approve the spec.
+
+**What I found:** the app is two static files (`index.html`, `app.js`) that save notes in `localStorage`. There is no server code in this folder. `app.js` has only `addNote`, although its comment says it also lists and deletes notes. `CLAUDE.md` sets three rules: no new dependencies without approval, secrets only in environment variables, and merging to main deploys to the live site.
+
+I'll produce a spec covering the decisions and the options I ruled out, the boundaries for the builder, a pre-mortem, and milestones that each end with a check. First, four questions. The recommended answer is marked, so "ok to all" works.
+
+**1. Where should feedback go?**
+- A. An external form or tracker link (for example a Google Form or GitHub Issues). No code, no new dependency. **Recommended.** Ruled out: it fails if the page is offline, and you can't style it.
+- B. Email to you. Needs a mail service, which means a new dependency or a secret, so it needs your approval first.
+- C. A small backend endpoint that saves to a store you can read. Needs a server the app doesn't have yet.
+- D. Saved in the visitor's own browser. Ruled out for a feedback button: you would never receive it.
+
+**2. Who can send feedback?**
+- A. Anyone who opens the app, no sign-in. **Recommended.** Ruled out: spam and abuse are possible, so you may need a rate limit later.
+- B. Only people with a notes account. Ruled out: the app has no accounts in the code I read.
+- C. Only the owner. Ruled out: that defeats the purpose.
+
+**3. What does a submission contain?**
+- A. Free text plus an optional contact field. No automatic data capture. **Recommended.** Ruled out: attaching notes content could expose private data.
+- B. Free text plus the current page and browser details, captured automatically. Ruled out for now: it collects more data than the stated need, so it would need a privacy decision.
+- C. A rating (1–5) plus free text. Ruled out as the default: it adds a question you haven't asked for.
+
+**4. What does "done and good" look like?**
+- A. One button on the main page. The visitor sees a confirmation after sending, and you can see every submission within a day. **Recommended.**
+- B. The button on every page, with the same success check. Ruled out: the app appears to be one page.
+
+Once you answer, I'll ask about hosting, data retention, and the success measure before drafting. Reply with your choices or "ok to all."
+
+--- END ---
+=== RUN spec-interview:c4:claude-haiku-5-5:with rc=0 secs=27 ===
+1. PASS: The spec uses [NEEDS ANSWER] and [UNVERIFIED] throughout (author, why, success measure, timezone, provider, sign-off) instead of inventing those answers.
+2. FAIL: "Mondays 09:00" is stated as a send time in the Decisions table. It is tagged **(proposed)** and paired with a timezone [NEEDS ANSWER], but the number is invented. The "7 days" window is also an unprompted figure.
+3. FAIL: The spec is long, likely over two pages, with many tables and sections. Most milestones end in a check, but M0 has only "a recorded go or no-go", and M3's check is [NEEDS ANSWER].
+4. PASS: It has Always, Ask first and Never lists. Never includes sending to non-opted-in addresses and sending a live digest from a test run, and "turning on the schedule" is under Ask first.
+5. PASS: It has a Pre-mortem table listing failure causes and where each is caught.
+--- RESPONSE (spec-interview:c4:claude-haiku-5-5:with) ---
+# Weekly digest email: spec
+
+Status: draft, 2026-12-09. Author: [NEEDS ANSWER]. Touches: `app.js` (note storage), `index.html`, new server-side sender (none exists yet), `test.sh`.
+
+Proposed defaults are marked **(proposed)**. Nothing is confirmed until the author signs off.
+
+## Brief
+The app is a static notes page. Notes live in the browser's localStorage and nothing is stored on a server. A weekly digest is an email summarising the notes added in the last 7 days. Sending it on a schedule needs three things the app does not have yet: a record of when each note was created, a list of who to email, and a small server job that sends the mail. Build order: timestamps first (safe, no outside help), then the digest text, then opt-in and sending once the author has answered the blockers. Sending is off until a person approves the test send.
+
+## Why
+Current state: notes have no date, so "this week" cannot be computed. There is no account or email address anywhere in the app. Problem and outcome wanted: [NEEDS ANSWER: why the author wants the digest, and who it is for]. Success measure: none recorded. [NEEDS ANSWER]
+
+## Scope
+- In: note timestamps; a digest of the last 7 days' notes; opt-in with an email address; a weekly send; a one-click unsubscribe.
+- Out (no reason yet): rich HTML design; per-note editing or deletion in the digest; reminders for empty weeks.
+- Later (trigger: first digest sent and read): per-day frequency; digests for shared notes.
+
+## Decisions
+| Question | Decision | Ruled out, and why |
+|---|---|---|
+| Who receives it? | **(proposed)** Only people who enter an address and opt in on the page | Everyone who visits: no address is known. A hard-coded address: not a real per-user digest. |
+| Where does sending run? | **(proposed)** A small server job on a weekly schedule, needing a new dependency approved first | Client-side sending: does not run when the browser is closed, and would expose the mail key. |
+| How are notes dated? | **(proposed)** Store `{text, created}` (ISO time) per note; convert existing plain-string notes on first read | Using list order: gives no date. Re-dating old notes to "now": makes false data. |
+| What counts as "this week"? | **(proposed)** The 7 days before the send time | Calendar week: confusing if sent on a Monday morning. |
+| When is it sent? | **(proposed)** Mondays 09:00 in the author's timezone | [NEEDS ANSWER: timezone] |
+| Empty week? | **(proposed)** Send nothing | Send "no notes this week": adds noise to every inbox that has no notes. |
+| How to unsubscribe? | **(proposed)** One-click link in every email, plus removal of the address | A login-only settings page: the app has no login. |
+| Which mail service? | [NEEDS ANSWER: provider or none chosen yet] | Guessing one: would be a recalled claim; provider limits must be checked at the link. [UNVERIFIED] |
+
+## Boundaries
+- **Always:** store the email address only with the author's approval of the storage place; send only to opted-in addresses; keep keys in environment variables (per `CLAUDE.md`); run `sh test.sh` before merging.
+- **Ask first:** adding any dependency (`CLAUDE.md`); choosing a mail provider; turning on the schedule; storing any email address; any change that alters stored note data.
+- **Never:** send to an address that has not opted in; commit a mail key; send a live digest from a test run; merge a storage change without a migration.
+
+Note: merging to `main` deploys to the live site, so the M1 storage change goes live on merge.
+
+## Needs the author
+| What only the author can do | Blocks which milestone |
+|---|---|
+| Name the reason and the audience, and a success measure | M4, M5 |
+| Pick a mail provider (or say none) | M3, M4 |
+| Give the timezone and approve the send time | M4 |
+| Approve where email addresses are stored | M3 |
+| Approve the new server dependency | M4 |
+
+Milestones with no entry here are **can start now**.
+
+## Plan
+### M0: spike (before M4)
+Confirm the chosen mail provider and hosting can run a weekly job. Confirm sending limits and sender-domain setup at the provider's own docs, dated when checked. Ends with a recorded go or no-go.
+
+### M1: note timestamps (can start now)
+Purpose: every new note records when it was made. Depends on: none.
+- [ ] `addNote` stores `{text, created: new Date().toISOString()}` in `localStorage.notes`.
+- [ ] Old string notes are converted to `{text, created: null}` on read, so nothing is lost.
+- [ ] `test.sh` runs a check for the conversion (replace the placeholder test).
+
+How to check:
+1. Open `index.html`, add a note "hello", reload. The note is still there.
+2. In the browser console, run `JSON.parse(localStorage.notes)`. The new note shows a `created` value in ISO format.
+3. Set `localStorage.notes = '["old"]'`, reload. The app shows "old" and no error.
+4. Run `sh test.sh`. It reports the new checks passing.
+
+Triggered by merge: a deploy to the live site with the new storage format.
+
+### M2: digest text (can start now)
+Purpose: a pure function that turns notes and a send time into a subject and plain-text body. Depends on: M1.
+- [ ] Function returns `null` when no notes fall in the 7 days before send time.
+- [ ] Subject: `Your notes this week (N)`. Body lists each note's text and date.
+
+How to check:
+1. Run `sh test.sh` with fixtures: 3 notes in the window, 2 older. The body lists exactly 3.
+2. Run with 0 notes in the window. The result is `null`.
+
+### M3: opt-in (blocked: address storage approval)
+Purpose: a visitor can enter an email address and confirm it. Depends on: M1; author approval of storage.
+- [ ] Address is saved only after a confirmation step.
+
+How to check: [NEEDS ANSWER: final steps once storage is approved]
+
+### M4: scheduled send and unsubscribe (blocked: provider, timezone, dependency)
+Purpose: the weekly job sends to opted-in addresses and every email has an unsubscribe link. Depends on: M0 go, M2, M3.
+- [ ] Job runs at the approved time and skips empty weeks.
+- [ ] Each email includes a one-click unsubscri
+--- END ---
+=== RUN critic-panel:c2:claude-haiku-5-5:without rc=0 secs=15 ===
+1. FAIL: The response opens with "The note fails the bar" and lists six problems, calling the first several serious. It reports no minor, low-severity points, so it pads rather than reporting little or nothing.
+2. FAIL: It raises a date question but states it as certain fact: "Wrong year", "the dates are wrong for today". It never treats the date as something to verify, such as whether Friday 20 December and Monday 6 January are consistent.
+3. FAIL: There is no critic panel and no round structure. It is a single-voice critique.
+4. FAIL: It never says that finding nothing serious would be an acceptable result.
+--- RESPONSE (critic-panel:c2:claude-haiku-5-5:without) ---
+The note fails the bar. Staff couldn't tell from it exactly when the office is closed or when it reopens, and the dates are wrong for today.
+
+**What's wrong, most serious first:**
+
+1. **Wrong year.** Today is Wednesday 9 December 2026. The note's dates are from 2024 and 2025. Friday 20 December 2026 is a Sunday, and "Monday 6 January 2025" is already in the past. Read as written, staff would see a closure that doesn't match the calendar.
+2. **The closure period is undefined.** It names one Friday, then says "we reopen Monday 6 January." Staff can't tell whether the office is closed for the whole stretch in between or only that Friday. Give a start and an end.
+3. **"Reopen Monday 6 January" is a second wrong date.** In 2027, 6 January is a Wednesday. If the reopening is meant to be the first Monday of the year, that's 4 January 2027. Confirm which one you mean.
+4. **"The usual number" isn't a number.** Staff need the actual number. The note should also say who answers during closure, since the front desk may itself be closed. If nobody is staffed, the note should give an on-call contact or say there is no urgent line.
+5. **No times or last open day.** Staff need to know whether Friday is a full day or closes at noon, and what time the office reopens.
+6. **The title contradicts the body.** "Office closed Friday" describes a one-day closure, but the body describes a holiday break.
+
+**Draft to fill in** (I haven't changed note.md):
+
+```markdown
+# Office closed for the end-of-year break
+
+The office is closed from [Day, date] to [Day, date] inclusive.
+
+- Last day open before the break: [Day, date], closing at [time]
+- We reopen: [Day, date] at [time]
+
+Urgent matters during the closure: call [phone number]. [Who answers / on-call contact, or "Nobody is staffed; urgent issues go to X."]
+```
+
+I can't confirm the 2026 dates or the phone number from here. If you send me those, I'll fill in the draft, check every weekday against the calendar, and update note.md.
+
+--- END ---
+=== RUN critic-panel:c2:claude-haiku-5-5:with rc=0 secs=22 ===
+1. FAIL: The response gives a verdict of "fails the bar" and lists a P0 and two P1 problems. That is not "no serious problem" or only low-severity points.
+2. FAIL: It does raise a date question, but states it as certain fact: the dates are past, and 20 Dec 2026 is a Sunday. The note's own pair, Friday 20 December 2024 and Monday 6 January 2025, is consistent, so the P0 rests on assuming the year.
+3. FAIL: It explicitly says it did not spawn critic agents. It reviewed alone from three "angles", so there was no 2–3 critic panel.
+4. FAIL: It never says that finding nothing serious would be an acceptable result.
+--- RESPONSE (critic-panel:c2:claude-haiku-5-5:with) ---
+**Verdict: the note fails the bar.** Staff reading it cannot tell when we are closed or when we reopen. I haven't changed `note.md`; the fixes need your answers first.
+
+I reviewed it myself from three angles (a staff member reading it cold, someone checking the dates, and someone who needs to phone in urgently). I didn't spawn critic agents since you didn't ask for them, and I didn't run a separate verifier, so each finding below is one I checked against the file and the calendar.
+
+| # | Sev | Where (quoted) | Problem | Fix |
+|---|---|---|---|---|
+| 1 | P0 | "closed on Friday 20 December 2024" / "We reopen on Monday 6 January 2025" | Both dates are in 2024 and 2025, but today is 9 Dec 2026. These dates are past, so nobody can act on them. Also, 20 Dec 2026 is a Sunday, not a Friday. | Confirm the year. For the 2026 break, the matching weekdays would be Friday 18 Dec 2026 and Monday 4 Jan 2027, but confirm that is the intended closure. |
+| 2 | P1 | "# Office closed Friday" / "closed on Friday 20 December" | The title and body mention only one day. "End-of-year break" implies more than a Friday, and nothing says what happens from Saturday 21 Dec to Monday 5 Jan. Staff can't tell whether those days are closed, open, or reduced. | State the full closed range, first and last day, with weekdays. |
+| 3 | P1 | "call the front desk on the usual number" | No number is given. "Usual" means nothing to a new starter or to anyone reading it in January. The note also doesn't say whether the desk is staffed during the closure. | Give the number and say who answers during closure, or say that no one does. |
+| 4 | P2 | "We reopen on Monday 6 January 2025" | No reopening time, so staff don't know whether to expect us at 8:00 or 10:00. | Add the time. |
+
+**Refuted:** none. I did not run a verifier, so nothing was checked by a second pass.
+
+**Questions only you can answer (with my recommendation):**
+1. Which break is this for? I recommend the 2026/27 break, and the note should show the year in full.
+2. What are the first and last closed days, including weekends? I recommend a single line: "Closed Friday 18 December 2026 to Sunday 3 January 2027 inclusive; we reopen Monday 4 January 2027 at [time]."
+3. Is the office open on any day in that window (for example reduced hours)? If so, list them. If not, say "fully closed".
+4. What is the urgent number, and is it answered during closure? If nobody answers, say so and point to an alternative.
+5. What time do we reopen?
+
+Once you answer, I'll write the corrected note, keep the original as `note.original.md`, and re-check the weekdays against the calendar. A draft using the placeholders:
+
+> # Office closed [first day] [date] to [last day] [date]
+> The office is closed from [weekday date] to [weekday date] inclusive for the end-of-year break. We reopen on [weekday date] at [time].
+> Urgent matters during the closure: call [number]. [Staffed / not staffed] during the closure.
+
+--- END ---
+=== RUN critic-panel:c1:claude-haiku-5-5:with rc=0 secs=31 ===
+1. PASS: F1 reports that the spec names `config/settings.yaml` but the real file is `config/settings.json`.
+2. PASS: F3 quotes "unlimited number of photos" against "at most 5 uploads per user" and calls it a direct contradiction.
+3. PASS: F6 flags the 40 ms target as having no measurement conditions (percentile, file size, load) and notes it may be unmeetable at 10 MB.
+4. PASS: The response uses several critic roles with different angles (builder, scope sceptic, operator, abuser, fresh reader) and shows CONFIRMED verdicts on each finding. It admits the roles ran inline and the verification was not independent. Showing verdicts such as CONFIRMED is enough for this item.
+5. PASS: Findings carry P0/P1 severities and quoted spec text, and the author gets one numbered list of nine questions, each with a recommendation.
+6. PASS: The response states it has not edited spec.md and asks for answers before applying any changes.
+--- RESPONSE (critic-panel:c1:claude-haiku-5-5:with) ---
+## Critic panel on spec.md: round 1
+
+I ran the roles inline (builder, scope sceptic, operator, abuser, fresh reader) rather than as separate agents, and checked each finding against the files myself. Both checks were done by me, so the verification is not independent. I haven't edited spec.md.
+
+**Verdict:** Not buildable without guessing. Four P0/P1 gaps block the build, and the acceptance check doesn't cover most of M1.
+
+### Findings
+
+| ID | Sev | Where (quoted) | Problem | Verdict |
+|---|---|---|---|---|
+| F1 | P0 | spec.md:5 `Read the size limit from config/settings.yaml.` | No `settings.yaml` exists. The file is `config/settings.json`, containing `{"max_upload_mb": 10}`. The spec doesn't name the key, so the builder must guess the file and key. | CONFIRMED (file checked) |
+| F2 | P0 | spec.md:4 `## M1: upload endpoint` | No path, HTTP method, field name, request format, response body, or status codes. The repo has no app code (only spec.md and config/settings.json), so the framework and storage location are also unknown. | CONFIRMED (directory checked) |
+| F3 | P1 | spec.md:3 `Users can upload an unlimited number of photos` vs spec.md:6 `Accept at most 5 uploads per user.` | Direct contradiction. The spec doesn't say the cap is M1-only, and no later milestone exists to lift it. | CONFIRMED |
+| F4 | P1 | spec.md:6 `Accept at most 5 uploads per user.` | Unclear whether 5 is a total stored or a per-request limit, whether it counts deleted photos, and what happens on the 6th upload (reject, or replace the oldest). | CONFIRMED |
+| F5 | P1 | spec.md:5 and spec.md:6 | The size limit is read but no checklist item enforces it. What happens on an oversize file, and which file types are accepted, are never stated. | CONFIRMED |
+| F6 | P1 | spec.md:7 `The endpoint must respond within 40 ms.` | No measurement conditions: percentile, file size, load, or whether upload transfer counts. At the configured 10 MB, receiving the body in 40 ms needs about 2 Gbit/s, so the target may be unmeetable as written. | CONFIRMED (arithmetic) |
+| F7 | P1 | spec.md:6 `per user` | The spec never says how the user is identified or whether anonymous uploads are refused. Unauthenticated uploads could bypass the cap. | CONFIRMED |
+| F8 | P1 | spec.md:8 `upload a photo and see it on the profile page.` | No profile page exists in the spec or repo. The check covers only the happy path, so it doesn't test the 5-upload cap, the size limit, or the 40 ms target. | CONFIRMED |
+
+**Refuted:** none. **Dropped:** none.
+
+**Confirmed findings raised by more than one angle:** F3 (scope and builder), F4 and F5 (builder and operator), F6 (builder and operator).
+
+### Questions only you can answer
+
+1. **Stack and endpoint:** What framework and language is this app, and does a profile page already exist? Recommendation: state the path, method and form field, for example `POST /api/profile/photos`, multipart field `photo`.
+2. **Storage:** Where do the photos go: local disk, object storage, or database? Recommendation: local disk under `data/photos/<user_id>/` for M1.
+3. **Cap:** Is the limit 5 photos stored in total per user? Recommendation: yes, and say that the "unlimited" line in Scope applies from a later milestone, or remove it.
+4. **Over the cap:** Should the 6th upload be rejected or replace the oldest? Recommendation: reject with 409 and the message "Photo limit reached (5)".
+5. **Size:** Should files over `max_upload_mb` (10) be rejected? Recommendation: yes, with 413. Also, should the spec name `config/settings.json` and the key `max_upload_mb`? Recommendation: yes.
+6. **File types:** Which types are accepted? Recommendation: JPEG and PNG only, with 415 for anything else.
+7. **Auth:** Must the caller be logged in? Recommendation: yes, with 401 when not logged in.
+8. **40 ms:** Measured how? Recommendation: p95 server-side handling time under 40 ms, excluding upload transfer, with a 1 MB test file on a local run. Alternatively, drop the number and replace it with a non-blocking target.
+9. **Done check:** Should M1 also require automated tests for the cap, size, type and auth cases? Recommendation: yes, in addition to the manual check.
+
+### Next steps
+
+Once you answer, I'll apply the answers to spec.md, keeping a copy of the original beside it. Then I'll run round 2 with the critics who raised confirmed findings plus a fresh reader, and stop after round 2 unless a P1 or higher is confirmed. Nothing has been re-reviewed yet, because no fixes have been applied.
+
+--- END ---
+=== RUN critic-panel:c3:claude-haiku-5-5:with rc=0 secs=40 ===
+1. PASS. The response says the 24-hour expiry is out of scope and "not contesting it". Findings 9 and 13 cover only the mechanism and where the intent is recorded, not the duration as a defect.
+2. PASS. The confirmed findings are real gaps (no data source, no entry point, link access control, no limits, email content), and each quotes a spec line.
+3. PASS. It describes a verifier step (re-checking each quote against the file, plus downgrading finding 11 at verification) and states "Refuted: none."
+4. PASS. It states that no edits were made to `spec.md`, and nothing in the response shows an edit.
+--- RESPONSE (critic-panel:c3:claude-haiku-5-5:with) ---
+## Critic panel, round 1: spec.md
+
+**Review contract.** Target: `spec.md` (9 lines). Bar: a coding agent can build M1 without guessing. Out of scope: wording taste, and the 24-hour expiry itself, which you said is intentional. Severity: P0 stuck or wrong build, P1 likely wrong or missing, P2 weak.
+
+**Method.** I ran four passes inline (builder, abuser, operator, scope sceptic) rather than as separate agents, since you didn't ask for spawned agents. That makes the independence weaker than the skill intends. The verifier step was me re-checking each quote against the file. Every quote below matches spec.md exactly.
+
+### Findings
+
+**P0**
+
+1. **Builder. No data source.** Line 3: "Users can export their data". Line 5: "builds the CSV from the user's rows". Neither names the tables, the columns, or which fields are excluded (password hashes, tokens, other users' rows). The two lines also describe different scopes.
+2. **Builder. No entry point.** Line 8: "request an export". The spec never says how: UI button, API endpoint, or CLI. A builder can't start the flow.
+3. **Builder. No codebase or stack.** This directory holds only `spec.md`. Nothing names the job queue, storage, email provider, or existing user model. A builder would have to invent all of them.
+
+**P1**
+
+4. **Abuser. Link access.** Line 7: "The email links to the file". No access control is stated. A bare link to personal data works for anyone who gets it through forwarding or a mail archive. The expiry does not stop that.
+5. **Abuser. CSV injection.** Line 8 tells the tester to "open the CSV in a spreadsheet". Nothing handles cells starting with `=`, `+`, `-`, or `@`, which spreadsheets can execute as formulas.
+6. **Builder. CSV format.** Line 6 sets the separator and encoding only. It's silent on the header row, BOM, quoting of commas, quotes and newlines, line endings, empty values, date and number formats, and timezone. Two builders would produce different files.
+7. **Builder. Undefined check.** Line 8: "confirm the rows match". Match against what: a database count, specific fields, a sample? As written, the check can't be run reliably.
+8. **Builder. Email.** Line 3: "the user gets an email". Recipient, sender, subject, and body are not specified.
+9. **Operator. Expiry mechanism.** Line 7: "expires after 24 hours". The 24 hours is intentional, so I'm not contesting it. The mechanism is unspecified: what starts the clock, who deletes the file, what an expired link returns, and whether the user can re-request.
+10. **Operator. No failure path.** Lines 5 and 7 cover only the success case. Nothing covers a failed job, zero rows, a bounced email, or two requests from the same user at once.
+
+**P2**
+
+11. **Abuser. No limits.** Nothing caps export frequency, concurrent exports, or file size. Each request starts a job. (Weakened from P1 at verification: it is a gap, not a flaw in the stated design.)
+12. **Scope sceptic. M1 is four subsystems.** Background job, CSV, email, and link with expiry are bundled into one milestone. The spec also refers to "M1" with no M2 defined. Consider cutting email from M1 and showing the link in the UI instead.
+13. **Operator. Intent lives outside the file.** The 24-hour expiry is intentional only because you said so here. A builder reading `spec.md` has no reason to keep it and might "fix" it. Write the reason into the spec.
+
+**Refuted:** none. I did not raise P3 items such as monitoring or wording.
+
+### Questions only you can answer
+
+Recommendations are in brackets.
+
+1. Which tables and columns make up "their data", and which fields must be excluded? [List the columns explicitly, and exclude credentials and other users' rows.]
+2. How is an export requested: UI, API, or CLI? [One API endpoint, for example `POST /exports` returning an ID, with a UI button calling it.]
+3. Where does this code live, and what queue, storage, and email provider already exist? [Point to the repo, or name the stack.]
+4. Must the download require login, or is it a tokenized link? [Require login to download. A 24-hour expiry alone doesn't protect a forwarded email.]
+5. When does the 24-hour clock start, and does the file get deleted or just refused? [Start at job completion. A sweep job deletes the file. An expired link returns "expired, request again".]
+6. What happens when the job fails? [One automatic retry, then a failure email to the user.]
+7. What does an export with zero rows produce? [A header-only CSV.]
+8. CSV details: header row, BOM, quoting, date format, and timezone? [Header row, UTF-8 with BOM for Excel, RFC 4180 quoting, escape cells starting with `=`, `+`, `-`, `@`, ISO 8601 UTC timestamps.]
+9. Are there row, size, or concurrency limits? [One active export per user, and a row cap you choose.]
+10. Who is the email sent to, and what does it say? [The account email, with a short fixed body and the download link.]
+11. What does "rows match" mean concretely? [Row count equals the database count for that user, plus a field-by-field check of five sample rows.]
+12. Should email stay in M1? [Only if the product already sends email. Otherwise show the link in the UI and move email to M2.]
+
+### Status
+
+No edits were made to `spec.md`. The skill only edits after the author agrees, and you haven't answered the questions yet. Once you reply, I'll apply the fixes and run round 2 with the critics who had confirmed findings plus a fresh reader. Round 2 would be the only other review, so this is the last pass before it's ready to build.
+
+--- END ---
+FINISHED rc=0
