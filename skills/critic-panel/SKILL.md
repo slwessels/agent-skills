@@ -39,7 +39,7 @@ Tell every critic: finding nothing is an acceptable result; do not pad; quote th
 Finding format: `id`, `severity`, `where` (quote and location), `problem`, `fix or NEEDS AUTHOR`, `verify by` (the check that would prove it).
 
 ### 4. Verify
-For each finding of P2 or higher, a separate verifier agent gets the finding and the target, and tries to prove it wrong: is the quote real, is the claim true, is it in scope, is the severity fair? Verdicts: CONFIRMED, WEAKENED (changed severity), or REFUTED. Drop refuted findings and list them in one line each so the author can see what was dropped. Check any claim about code or files yourself before acting on it.
+For each finding of P2 or higher, a separate verifier agent gets the finding and the target, and tries to prove it wrong: is the quote real, is the claim true, is it in scope, is the severity fair? Verdicts: CONFIRMED, WEAKENED (changed severity), or REFUTED. The verifier's severity stands: you may lower a finding's severity on its word but never raise it. Drop refuted findings and list them in one line each so the author can see what was dropped. Check any claim about code or files yourself before acting on it.
 
 ### 5. Triage
 Merge duplicates. Lead with findings that two or more critics reached independently. Give the author **one numbered list** of questions only they can answer, each with your recommendation. Fix what the files can settle without asking.
