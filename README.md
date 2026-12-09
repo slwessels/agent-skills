@@ -4,7 +4,7 @@ Small, reviewed skills for AI coding agents (the `SKILL.md` format used by Claud
 
 | Skill | What it does |
 |---|---|
-| [architecture-docs](skills/architecture-docs/SKILL.md) | Creates and updates a project's C4-model architecture docs (Mermaid, default depth 3) |
+| [architecture-docs](skills/architecture-docs/SKILL.md) | Creates and updates a project's C4-model architecture docs (Mermaid flowcharts in C4 style, default depth 3) |
 | [spec-interview](skills/spec-interview/SKILL.md) | Interviews you and writes a short, checkable spec with decisions, boundaries, a pre-mortem and milestones |
 | [critic-panel](skills/critic-panel/SKILL.md) | Reviews work with independent read-only critics; a verifier tries to disprove each finding; bounded rounds |
 
