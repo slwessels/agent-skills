@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture of Example web shop</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--dim:#9aa4b2;--line:#7d8590;--card:#161b22;--bd:#30363d}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bd);display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
+h1{font-size:1.05rem;margin:0}nav.crumbs{font-size:.95rem}nav.crumbs a{color:var(--sys);text-decoration:none}nav.crumbs a:hover{text-decoration:underline}
+nav.crumbs span.sep{color:var(--dim);margin:0 .35rem}
+.tabs{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}.tabs a{border:1px solid var(--bd);border-radius:6px;padding:.15rem .6rem;color:var(--fg);text-decoration:none;font-size:.85rem}
+.tabs a[aria-current=true]{background:var(--sys);color:#fff;border-color:var(--sys)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;padding:1rem 1.2rem}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.stage{border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:.5rem;overflow:auto}
+svg{width:100%;height:auto;display:block}
+.node{cursor:pointer}.node:focus{outline:none}.node:focus rect,.node:focus-visible rect{stroke:var(--accent);stroke-width:4}
+.node rect{stroke-width:2;transition:filter .1s}.node:hover rect{filter:brightness(1.12)}
+.node text{fill:#fff;pointer-events:none}.node .t{font-weight:700;font-size:15px}.node .s{font-size:12px;opacity:.92}
+.node.sel rect{stroke:var(--accent);stroke-width:4}
+.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:var(--sys);font-size:11px;font-weight:700}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}.arrow{fill:var(--line)}.elabel rect{fill:var(--card);stroke:var(--bd)}.elabel text{fill:var(--fg);font-size:12px}
+aside{border:1px solid var(--bd);border-radius:8px;padding:1rem;background:var(--card);align-self:start}
+aside h2{margin:.1rem 0 .3rem;font-size:1.05rem}aside .kind{color:var(--dim);font-size:.85rem;margin:0 0 .6rem}
+aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:#fff;text-decoration:none;font-weight:600}
+aside h3{font-size:.9rem;margin:.9rem 0 .2rem}aside ul{margin:.2rem 0 .2rem 1.1rem;padding:0;font-size:.9rem}
+.hint{color:var(--dim);font-size:.88rem}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0 0;font-size:.82rem;color:var(--dim)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
+footer{padding:0 1.2rem 1.2rem;color:var(--dim);font-size:.85rem}
+</style></head><body>
+<header><h1>Example web shop</h1><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+<div class="tabs" id="tabs" role="tablist" aria-label="Levels"></div></header>
+<main><section><div class="stage"><svg id="svg" role="img" aria-label="Architecture diagram"></svg>
+<noscript><p class="hint">This page draws its diagram with a script. README.md next to it has the same facts as text.</p></noscript></div>
+<div class="legend"><span><i style="background:var(--person)"></i>Person</span><span><i style="background:var(--sys)"></i>System</span><span><i style="background:var(--cont)"></i>Container</span><span><i style="background:var(--comp)"></i>Component</span><span><i style="background:var(--ext)"></i>External</span><span><b style="color:var(--sys)">&#9656;</b> opens the next level</span></div></section>
+<aside id="panel" aria-live="polite"></aside></main>
+<footer>Made from architecture.json by gen_arch.py. Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09. Nothing is loaded from outside this file.</footer>
+<script type="application/json" id="data">{"project":"Example web shop","depth":4,"last":{"commit":"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678","date":"2026-12-09"},"order":["context","containers","api-parts","orders-code"],"levels":{"context":{"title":"System context","level":1,"parent":null,"w":858,"h":572,"nodes":[{"id":"courier","k":"external","x":110,"y":436,"w":150,"h":64,"t":["Courier"],"s":["External system"],"name":"Courier","type":"External system","d":"Collects parcels. [UNVERIFIED] The link to the courier was not found in the code.","srcs":["docs/staff.md"]},{"id":"customer","k":"person","x":231,"y":72,"w":150,"h":64,"t":["Customer"],"s":["Person"],"name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"mail","k":"external","x":348,"y":436,"w":150,"h":64,"t":["Email service"],"s":["External system"],"name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"pay","k":"external","x":586,"y":436,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"shop","k":"system","x":350,"y":232,"w":150,"h":84,"t":["Web shop"],"s":["Software system"],"name":"Web shop","type":"Software system","d":"Sells products online: catalogue, orders, payments and emails.","srcs":["README.md","src/"],"to":"containers"},{"id":"staff","k":"person","x":469,"y":72,"w":150,"h":64,"t":["Shop staff"],"s":["Person"],"name":"Shop staff","type":"Person","d":"Keeps products and stock up to date.","srcs":["docs/staff.md"]}],"edges":[{"a":"customer","b":"shop","l":"browses, orders","p":[[361,136],[361,232]],"lb":[309,174,105,20]},{"a":"staff","b":"shop","l":"manages stock","p":[[480,136],[480,232]],"lb":[430,174,100,20]},{"a":"shop","b":"pay","l":"takes payments","p":[[500,291],[574,291],[574,455],[586,455]],"lb":[522,363,104,20]},{"a":"shop","b":"mail","l":"sends emails","p":[[422,316],[422,436]],"lb":[378,366,89,20]},{"a":"shop","b":"courier","l":"books deliveries","p":[[350,291],[215,291],[215,436]],"lb":[229,281,106,20]}]},"containers":{"title":"Containers","level":2,"parent":"context","w":620,"h":1052,"nodes":[{"id":"api","k":"container","x":262,"y":344,"w":150,"h":84,"t":["Shop API"],"s":["Python service"],"name":"Shop API","type":"Python service","d":"Catalogue, orders and payments behind one interface.","srcs":["src/api/main.py"],"to":"api-parts"},{"id":"customer","k":"person","x":260,"y":72,"w":150,"h":64,"t":["Customer"],"s":["Person"],"name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"db","k":"store","x":232,"y":756,"w":150,"h":64,"t":["Shop database"],"s":["SQL database"],"name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"]},{"id":"mail","k":"external","x":110,"y":916,"w":150,"h":64,"t":["Email service"],"s":["External system"],"name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"pay","k":"external","x":348,"y":916,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"web","k":"container","x":260,"y":208,"w":150,"h":64,"t":["Web app"],"s":["Browser app"],"name":"Web app","type":"Browser app","d":"The pages the customer sees.","srcs":["src/web/"]},{"id":"worker","k":"container","x":188,"y":548,"w":176,"h":64,"t":["Background worker"],"s":["Python process"],"name":"Background worker","type":"Python process","d":"Sends emails and other slow jobs from a queue.","srcs":["src/worker/main.py"]}],"edges":[{"a":"customer","b":"web","l":"browses shop","p":[[332,136],[332,208]],"lb":[286,162,93,20]},{"a":"web","b":"api","l":"calls","p":[[334,272],[334,344]],"lb":[314,298,41,20]},{"a":"api","b":"db","l":"reads, writes","p":[[370,428],[370,756]],"lb":[326,618,88,20]},{"a":"api","b":"pay","l":"takes payments","p":[[384,428],[384,916]],"lb":[332,826,104,20]},{"a":"api","b":"worker","l":"queues jobs","p":[[310,428],[310,548]],"lb":[269,478,82,20]},{"a":"worker","b":"db","l":"reads, writes","p":[[292,612],[292,756]],"lb":[248,674,88,20]},{"a":"worker","b":"mail","l":"sends emails","p":[[224,612],[224,916]],"lb":[180,730,89,20]}]},"api-parts":{"title":"Shop API parts","level":3,"parent":"containers","w":669,"h":916,"nodes":[{"id":"catalogue","k":"component","x":110,"y":242,"w":150,"h":64,"t":["Catalogue"],"s":["Product search"],"name":"Catalogue","type":"Product search","d":"Lists and searches products.","srcs":["src/api/catalogue.py"]},{"id":"db","k":"store","x":213,"y":644,"w":150,"h":64,"t":["Shop database"],"s":["SQL database"],"name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"]},{"id":"orders","k":"component","x":348,"y":232,"w":150,"h":84,"t":["Orders"],"s":["Order rules"],"name":"Orders","type":"Order rules","d":"Creates orders and checks stock.","srcs":["src/api/orders.py"],"to":"orders-code"},{"id":"pay","k":"external","x":159,"y":780,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"payments","k":"component","x":171,"y":460,"w":150,"h":64,"t":["Payments"],"s":["Payment client"],"name":"Payments","type":"Payment client","d":"Starts and confirms card payments.","srcs":["src/api/payments.py"]},{"id":"queue","k":"component","x":409,"y":460,"w":150,"h":64,"t":["Job queue"],"s":["Queue client"],"name":"Job queue","type":"Queue client","d":"Hands slow work to the background worker.","srcs":["src/api/queue.py"]},{"id":"router","k":"component","x":229,"y":72,"w":150,"h":64,"t":["Request router"],"s":["URL routes"],"name":"Request router","type":"URL routes","d":"Maps each request to a handler.","srcs":["src/api/main.py"]}],"edges":[{"a":"router","b":"catalogue","l":"routes searches","p":[[240,136],[240,242]],"lb":[188,179,104,20]},{"a":"router","b":"orders","l":"routes orders","p":[[359,136],[359,232]],"lb":[315,174,88,20]},{"a":"orders","b":"payments","l":"starts payment","p":[[393,316],[393,479],[321,479]],"lb":[344,387,99,20]},{"a":"orders","b":"queue","l":"queues emails","p":[[456,316],[456,460]],"lb":[408,362,96,20]},{"a":"orders","b":"db","l":"saves orders","p":[[348,291],[326,291],[326,620],[318,620],[318,644]],"lb":[283,433,86,20]},{"a":"catalogue","b":"db","l":"reads products","p":[[155,306],[155,663],[213,663]],"lb":[107,432,97,20]},{"a":"payments","b":"pay","l":"charges cards","p":[[195,524],[195,780]],"lb":[149,714,93,20]}]},"orders-code":{"title":"Orders code","level":4,"parent":"api-parts","w":1084,"h":416,"nodes":[{"id":"charge","k":"component","x":110,"y":280,"w":150,"h":64,"t":["start_payment()"],"s":["Python function"],"name":"start_payment()","type":"Python function","d":"Asks the payment module to charge the card.","srcs":["src/api/payments.py"]},{"id":"mail","k":"component","x":348,"y":280,"w":150,"h":64,"t":["queue_receipt()"],"s":["Python function"],"name":"queue_receipt()","type":"Python function","d":"Puts a receipt email on the job queue.","srcs":["src/api/queue.py"]},{"id":"place","k":"component","x":467,"y":72,"w":150,"h":64,"t":["place_order()"],"s":["Python function"],"name":"place_order()","type":"Python function","d":"Entry point: checks the basket, then runs the steps below.","srcs":["src/api/orders.py"]},{"id":"save","k":"component","x":586,"y":280,"w":150,"h":64,"t":["save_order()"],"s":["Python function"],"name":"save_order()","type":"Python function","d":"Writes the order to the database.","srcs":["src/api/models.py"]},{"id":"stock","k":"component","x":824,"y":280,"w":150,"h":64,"t":["check_stock()"],"s":["Python function"],"name":"check_stock()","type":"Python function","d":"Refuses the order if an item is out of stock.","srcs":["src/api/orders.py"]}],"edges":[{"a":"place","b":"stock","l":"checks stock","p":[[617,117],[869,117],[869,280]],"lb":[699,107,89,20]},{"a":"place","b":"charge","l":"starts payment","p":[[467,117],[215,117],[215,280]],"lb":[292,107,99,20]},{"a":"place","b":"save","l":"saves order","p":[[597,136],[597,280]],"lb":[557,198,80,20]},{"a":"place","b":"mail","l":"queues receipt","p":[[478,136],[478,280]],"lb":[430,198,97,20]}]}}}</script>
+<script>
+(function(){
+"use strict";
+var D=JSON.parse(document.getElementById("data").textContent),V=D.levels;
+var svg=document.getElementById("svg"),crumbs=document.getElementById("crumbs"),panel=document.getElementById("panel"),tabs=document.getElementById("tabs");
+var NS=svg.namespaceURI;
+var COL={person:"var(--person)",system:"var(--sys)",container:"var(--cont)",component:"var(--comp)",external:"var(--ext)",store:"var(--store)"};
+var KIND={person:"Person",system:"Software system",container:"Container",component:"Component",external:"External system",store:"Data store"};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function el(n,a,p,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
+function trail(id){var o=[],v=id;while(v){o.unshift(v);v=V[v].parent}return o}
+function show(id,sel){
+ var v=V[id];
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ svg.setAttribute("viewBox","0 0 "+v.w+" "+v.h);svg.style.minWidth=Math.min(v.w,720)+"px";
+ v.edges.forEach(function(e){
+  if(e.p.length<2)return;
+  el("path",{"class":"edge",d:"M"+e.p.map(function(q){return q[0]+" "+q[1]}).join(" L")},svg);
+  var n=e.p.length,a=e.p[n-2],b=e.p[n-1],dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
+  el("polygon",{"class":"arrow",points:b[0]+","+b[1]+" "+(b[0]-10*dx-5*dy)+","+(b[1]-10*dy+5*dx)+" "+(b[0]-10*dx+5*dy)+","+(b[1]-10*dy-5*dx)},svg)});
+ v.edges.forEach(function(e){
+  if(!e.l||!e.lb)return;
+  var g=el("g",{"class":"elabel"},svg);
+  el("rect",{x:e.lb[0],y:e.lb[1],width:e.lb[2],height:e.lb[3],rx:4},g);
+  el("text",{x:e.lb[0]+e.lb[2]/2,y:e.lb[1]+e.lb[3]/2+4,"text-anchor":"middle"},g,e.l)});
+ v.nodes.forEach(function(n){
+  var g=el("g",{"class":"node"+(n.to?" drill":"")+(sel===n.id?" sel":""),tabindex:0,role:"button","aria-label":n.name+", "+n.type+(n.to?". Press Enter to open the next level.":". Press Enter for details.")},svg);
+  el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:n.k==="person"?30:8,fill:COL[n.k],stroke:n.k==="external"?"#6b6b6b":"rgba(0,0,0,.25)"},g);
+  var tx=n.k==="component"?"#0b2a4a":"#fff",nt=n.t.length,ns=n.s.length,hh=nt*18+ns*15+(n.to?22:0),y=n.y+(n.h-hh)/2,i;
+  for(i=0;i<nt;i++)el("text",{x:n.x+n.w/2,y:y+14+i*18,"text-anchor":"middle","class":"t",style:"fill:"+tx},g,n.t[i]);
+  for(i=0;i<ns;i++)el("text",{x:n.x+n.w/2,y:y+nt*18+12+i*15,"text-anchor":"middle","class":"s",style:"fill:"+tx},g,n.s[i]);
+  if(n.to){el("rect",{"class":"badge",x:n.x+n.w/2-48,y:y+hh-19,width:96,height:18,rx:9},g);el("text",{"class":"bt",x:n.x+n.w/2,y:y+hh-6,"text-anchor":"middle"},g,"drill down \u25b8")}
+  g.addEventListener("click",function(){pick(id,n.id)});
+  g.addEventListener("dblclick",function(){if(n.to)go(n.to)});
+  g.addEventListener("keydown",function(ev){
+   if(ev.key==="Enter"){ev.preventDefault();if(n.to)go(n.to);else pick(id,n.id)}
+   if(ev.key===" "){ev.preventDefault();pick(id,n.id)}})});
+ crumbs.innerHTML=trail(id).map(function(x,i,a){return i<a.length-1?'<a href="#'+esc(x)+'">'+esc(V[x].title)+'</a><span class="sep">/</span>':"<strong>"+esc(V[x].title)+"</strong>"}).join("");
+ tabs.innerHTML=D.order.map(function(k){return '<a href="#'+esc(k)+'" role="tab"'+(k===id?' aria-current="true"':"")+">"+esc(V[k].level+" "+V[k].title)+"</a>"}).join("");
+ document.title=V[id].title+" - "+D.project;
+ pick(id,sel||null)}
+function pick(vid,nid){
+ var v=V[vid],n=null,i;
+ for(i=0;i<v.nodes.length;i++)if(v.nodes[i].id===nid)n=v.nodes[i];
+ var gs=svg.querySelectorAll(".node");
+ for(i=0;i<gs.length;i++)gs[i].classList.toggle("sel",!!n&&v.nodes[i].id===nid);
+ var last='<h3>Last checked</h3><p class="hint">against commit <code>'+esc(D.last.commit)+"</code> on "+esc(D.last.date)+"</p>";
+ if(!n){panel.innerHTML="<h2>"+esc(v.title)+'</h2><p class="hint">Level '+esc(v.level)+" of "+esc(D.depth)+". Click a box for what it is and where it comes from. Boxes with <b style=\"color:var(--sys)\">drill down &#9656;</b> open the next level. Use Tab and Enter from the keyboard; the browser Back button goes up a level.</p>"+last;return}
+ panel.innerHTML="<h2>"+esc(n.name)+'</h2><p class="kind">'+esc(KIND[n.k])+" &middot; "+esc(n.type)+"</p><p>"+esc(n.d)+"</p>"
+  +(n.to?'<a class="go" href="#'+esc(n.to)+'">Open '+esc(V[n.to].title)+" &#9656;</a>":"")
+  +"<h3>Sources</h3><ul>"+(n.srcs.length?n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join(""):"<li>none listed</li>")+"</ul>"+last}
+function go(id){location.hash=id}
+var started=false;
+function route(){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}
+ show(Object.prototype.hasOwnProperty.call(V,h)?h:D.order[0]);
+ if(started){var f=svg.querySelector(".node");if(f)f.focus()}
+ started=true}
+addEventListener("hashchange",route);
+addEventListener("keydown",function(ev){if(ev.key==="Escape"){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}var p=Object.prototype.hasOwnProperty.call(V,h)&&V[h].parent;if(p)go(p)}});
+route();
+})();
+</script></body></html>

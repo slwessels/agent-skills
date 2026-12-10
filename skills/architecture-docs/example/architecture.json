@@ -1,0 +1,418 @@
+{
+ "project": "Example web shop",
+ "depth": 4,
+ "last_checked": {
+  "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "date": "2026-12-09"
+ },
+ "levels": [
+  {
+   "id": "context",
+   "title": "System context",
+   "level": 1,
+   "nodes": [
+    {
+     "id": "customer",
+     "kind": "person",
+     "name": "Customer",
+     "type": "Person",
+     "purpose": "Browses the shop and places orders.",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "staff",
+     "kind": "person",
+     "name": "Shop staff",
+     "type": "Person",
+     "purpose": "Keeps products and stock up to date.",
+     "sources": [
+      "docs/staff.md"
+     ]
+    },
+    {
+     "id": "shop",
+     "kind": "system",
+     "name": "Web shop",
+     "type": "Software system",
+     "purpose": "Sells products online: catalogue, orders, payments and emails.",
+     "sources": [
+      "README.md",
+      "src/"
+     ],
+     "drill_to": "containers"
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "external",
+     "name": "Email service",
+     "type": "External system",
+     "purpose": "Sends order emails to customers.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    },
+    {
+     "id": "courier",
+     "kind": "external",
+     "name": "Courier",
+     "type": "External system",
+     "purpose": "Collects parcels. [UNVERIFIED] The link to the courier was not found in the code.",
+     "sources": [
+      "docs/staff.md"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "customer",
+     "to": "shop",
+     "label": "browses, orders"
+    },
+    {
+     "from": "staff",
+     "to": "shop",
+     "label": "manages stock"
+    },
+    {
+     "from": "shop",
+     "to": "pay",
+     "label": "takes payments"
+    },
+    {
+     "from": "shop",
+     "to": "mail",
+     "label": "sends emails"
+    },
+    {
+     "from": "shop",
+     "to": "courier",
+     "label": "books deliveries"
+    }
+   ]
+  },
+  {
+   "id": "containers",
+   "title": "Containers",
+   "level": 2,
+   "parent": "context",
+   "nodes": [
+    {
+     "id": "customer",
+     "kind": "person",
+     "name": "Customer",
+     "type": "Person",
+     "purpose": "Browses the shop and places orders.",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "web",
+     "kind": "container",
+     "name": "Web app",
+     "type": "Browser app",
+     "purpose": "The pages the customer sees.",
+     "sources": [
+      "src/web/"
+     ]
+    },
+    {
+     "id": "api",
+     "kind": "container",
+     "name": "Shop API",
+     "type": "Python service",
+     "purpose": "Catalogue, orders and payments behind one interface.",
+     "sources": [
+      "src/api/main.py"
+     ],
+     "drill_to": "api-parts"
+    },
+    {
+     "id": "worker",
+     "kind": "container",
+     "name": "Background worker",
+     "type": "Python process",
+     "purpose": "Sends emails and other slow jobs from a queue.",
+     "sources": [
+      "src/worker/main.py"
+     ]
+    },
+    {
+     "id": "db",
+     "kind": "store",
+     "name": "Shop database",
+     "type": "SQL database",
+     "purpose": "Products, orders and customers.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "external",
+     "name": "Email service",
+     "type": "External system",
+     "purpose": "Sends order emails to customers.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "customer",
+     "to": "web",
+     "label": "browses shop"
+    },
+    {
+     "from": "web",
+     "to": "api",
+     "label": "calls"
+    },
+    {
+     "from": "api",
+     "to": "db",
+     "label": "reads, writes"
+    },
+    {
+     "from": "api",
+     "to": "pay",
+     "label": "takes payments"
+    },
+    {
+     "from": "api",
+     "to": "worker",
+     "label": "queues jobs"
+    },
+    {
+     "from": "worker",
+     "to": "db",
+     "label": "reads, writes"
+    },
+    {
+     "from": "worker",
+     "to": "mail",
+     "label": "sends emails"
+    }
+   ]
+  },
+  {
+   "id": "api-parts",
+   "title": "Shop API parts",
+   "level": 3,
+   "parent": "containers",
+   "nodes": [
+    {
+     "id": "router",
+     "kind": "component",
+     "name": "Request router",
+     "type": "URL routes",
+     "purpose": "Maps each request to a handler.",
+     "sources": [
+      "src/api/main.py"
+     ]
+    },
+    {
+     "id": "catalogue",
+     "kind": "component",
+     "name": "Catalogue",
+     "type": "Product search",
+     "purpose": "Lists and searches products.",
+     "sources": [
+      "src/api/catalogue.py"
+     ]
+    },
+    {
+     "id": "orders",
+     "kind": "component",
+     "name": "Orders",
+     "type": "Order rules",
+     "purpose": "Creates orders and checks stock.",
+     "sources": [
+      "src/api/orders.py"
+     ],
+     "drill_to": "orders-code"
+    },
+    {
+     "id": "payments",
+     "kind": "component",
+     "name": "Payments",
+     "type": "Payment client",
+     "purpose": "Starts and confirms card payments.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "queue",
+     "kind": "component",
+     "name": "Job queue",
+     "type": "Queue client",
+     "purpose": "Hands slow work to the background worker.",
+     "sources": [
+      "src/api/queue.py"
+     ]
+    },
+    {
+     "id": "db",
+     "kind": "store",
+     "name": "Shop database",
+     "type": "SQL database",
+     "purpose": "Products, orders and customers.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "router",
+     "to": "catalogue",
+     "label": "routes searches"
+    },
+    {
+     "from": "router",
+     "to": "orders",
+     "label": "routes orders"
+    },
+    {
+     "from": "orders",
+     "to": "payments",
+     "label": "starts payment"
+    },
+    {
+     "from": "orders",
+     "to": "queue",
+     "label": "queues emails"
+    },
+    {
+     "from": "orders",
+     "to": "db",
+     "label": "saves orders"
+    },
+    {
+     "from": "catalogue",
+     "to": "db",
+     "label": "reads products"
+    },
+    {
+     "from": "payments",
+     "to": "pay",
+     "label": "charges cards"
+    }
+   ]
+  },
+  {
+   "id": "orders-code",
+   "title": "Orders code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "place",
+     "kind": "component",
+     "name": "place_order()",
+     "type": "Python function",
+     "purpose": "Entry point: checks the basket, then runs the steps below.",
+     "sources": [
+      "src/api/orders.py"
+     ]
+    },
+    {
+     "id": "stock",
+     "kind": "component",
+     "name": "check_stock()",
+     "type": "Python function",
+     "purpose": "Refuses the order if an item is out of stock.",
+     "sources": [
+      "src/api/orders.py"
+     ]
+    },
+    {
+     "id": "charge",
+     "kind": "component",
+     "name": "start_payment()",
+     "type": "Python function",
+     "purpose": "Asks the payment module to charge the card.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "save",
+     "kind": "component",
+     "name": "save_order()",
+     "type": "Python function",
+     "purpose": "Writes the order to the database.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "component",
+     "name": "queue_receipt()",
+     "type": "Python function",
+     "purpose": "Puts a receipt email on the job queue.",
+     "sources": [
+      "src/api/queue.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "place",
+     "to": "stock",
+     "label": "checks stock"
+    },
+    {
+     "from": "place",
+     "to": "charge",
+     "label": "starts payment"
+    },
+    {
+     "from": "place",
+     "to": "save",
+     "label": "saves order"
+    },
+    {
+     "from": "place",
+     "to": "mail",
+     "label": "queues receipt"
+    }
+   ]
+  }
+ ]
+}

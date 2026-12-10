@@ -1,114 +1,106 @@
 ---
 name: architecture-docs
-description: Create and keep up to date the architecture documentation of a software project using the C4 model (https://c4model.com/). Draws Mermaid flowcharts in C4 style plus plain-language pages into the project's own repo, to a chosen depth (default level 3, level 4 Code only on request). Use when asked to document, draw or refresh a project's architecture, or to check whether the architecture docs are out of date.
+description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) places every box, routes every line and writes the page. Use when asked to document, draw or refresh a project's architecture, or to check whether the architecture docs are out of date.
 ---
 
-# Architecture docs with the C4 model
+# Architecture docs with the C4 model (https://c4model.com/)
 
 Create the docs on the first run. On later runs, update only what changed. Facts come from the code.
 
+You do not draw. You read the code and write one model file, `architecture.json`. The bundled script `gen_arch.py` (next to this file) places every box, routes every line, checks its own result and writes `index.html` (the diagram page, with drill-down from level to level) and `README.md` (the same facts in plain words). You cannot see the page, so the script is your eyes: fix what it reports.
+
 ## Depth (a setting)
-Take the depth from the request. If none is given, use **3**. Write levels up to that depth and no further.
+Take the depth from the request. If none is given, use **4**: write every level, down to code. Go lower only when the request asks for a lower depth, and then write no level above it.
 1. **System Context**: the system, its users, and the other systems it talks to.
 2. **Containers**: the separately running or deployable parts (apps, services, databases, scripts) and how they talk.
 3. **Components**: the main building blocks inside each container.
-4. **Code**: classes or functions. Write it **only** when the depth is 4. At depth 3 or less, write no `4-code.md` and no code-level detail.
+4. **Code**: the main classes or functions inside a component, and how they call each other. Show the few that matter for understanding the component, not every function.
 
 Deployment and request-flow (dynamic) diagrams are extras, not levels. Write them only if asked.
 
 ## Where the files go
 `docs/architecture/`, unless the project already has an architecture folder. Then use that one and say so.
-- `README.md`: index, the depth used, how to read the pages, how to refresh them.
-- `1-system-context.md`, `2-containers.md`, `3-components.md`, and `4-code.md` only at depth 4.
+- `architecture.json`: the model. This is the only file you write by hand.
+- `index.html` and `README.md`: written by the script. Never edit them by hand; change the model and run the script again.
 
-Each level page has, in order:
-1. A short plain-language part: what this level shows and who it is for. Short sentences, no unexplained jargon.
-2. One Mermaid `flowchart` in a fenced `mermaid` block, styled like C4 (see Diagram rules). Split a crowded diagram, for example one per container.
-3. A **Sources** list: each claim names the file or files it came from.
-4. A last line: `Last checked against commit <full sha> on <date>` (the sha from `git rev-parse HEAD`).
+## The model
+One JSON object. Strict: a key that is not listed here is refused. Never write coordinates (no x, y, width, height, points): the script places everything.
+- `project`: the project's name by role or its public repo name.
+- `depth`: 1 to 4, the depth the task gave.
+- `last_checked`: `{"commit": "<full sha>", "date": "YYYY-MM-DD"}`. The sha is the commit you read (`git rev-parse HEAD`).
+- `levels`: a list. Each level has `id` (letters, digits, `-`, `_`), `title`, `level` (1 to 4), `parent` (the id of the level it is drilled from; not on level 1), `nodes` and `edges`.
+- A node has `id`, `kind` (`person`, `system`, `container`, `component`, `external` or `store`), `name` (at most 40 characters), `type` (a few words: "Python service"), `purpose` (one or two plain sentences), `sources` (a list of the files it came from) and, only when a deeper level shows its inside, `drill_to` (the id of that level).
+- An edge has `from`, `to` (node ids in the same level) and `label`: 1 to 4 words, verb first ("clones, fetches"), or empty.
 
-Say in `README.md`: the diagrams are Mermaid flowcharts in C4 style; layout is automatic, so if a line looks odd, the text under it is the source of truth.
-
-## Diagram rules
-Draw every level as a Mermaid `flowchart` styled like C4, with `classDef` shapes and colours: person (rounded, dark blue), system, container or component (blue), external (grey), data store (cylinder `[( )]`). Do not use the `C4Context`, `C4Container` or `C4Component` syntax: Mermaid lays those out in one row, runs lines through boxes and overlaps labels.
-- One flowchart per level page. Level 1 flows left to right (`flowchart LR`). Levels 2 and 3 flow top to bottom (`flowchart TB`) with layers in subgraphs: people on top, the system's own parts in the middle (code and processes first, data stores below), externals in one row at the bottom. Hide helper subgraph borders (`style <id> fill:none,stroke:none`).
-- At most about 12 nodes and 15 edges per diagram. If more, split by container (one diagram per container at level 3). Split rather than shrink.
-- Merge parallel edges between the same two nodes into one labelled edge. A person gets at most two outgoing edges; combine them ("uses: web, mobile").
-- Edge labels: 1 to 4 words, verb first ("clones, fetches"). One direction per arrow; no bidirectional arrows.
-- Node text: bold name, type line, short purpose, at most about 40 characters per line, joined with `<br/>`. Add the technology where it has one.
-- Never draw an edge that must cross a container boundary twice. Place externals so edges go straight.
-- Use only syntax GitHub renders by default: no ELK, no required init directive. Every diagram has a title in the text above it. Node ids mean something (`orderService`, not `s1`).
-- A container is something that runs or holds data. A shared library or folder is not a container. A component lives inside a container and is not separately deployed. Do not invent other levels.
-- Show message queues by their topics or queues, not as one box named after the broker.
-
-Level 1 pattern (the shop is only an example):
-```mermaid
-flowchart LR
-  classDef person fill:#08427b,stroke:#052e56,color:#fff
-  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
-  classDef ext fill:#999,stroke:#6b6b6b,color:#fff
-  customer(["<b>Customer</b><br/>Person<br/>Browses and orders"]):::person
-  shop["<b>Online shop</b><br/>Software system<br/>Catalogue, basket, orders"]:::system
-  pay["<b>Payment provider</b><br/>External system<br/>Takes card payments"]:::ext
-  mail["<b>Email service</b><br/>External system<br/>Sends receipts"]:::ext
-  customer -- "uses: web" --> shop
-  shop -- "takes payment" --> pay
-  shop -- "sends receipts" --> mail
+```json
+{
+  "project": "Example shop",
+  "depth": 2,
+  "last_checked": {"commit": "0123456789abcdef0123456789abcdef01234567", "date": "2026-12-09"},
+  "levels": [
+    {"id": "context", "title": "System context", "level": 1,
+     "nodes": [
+       {"id": "buyer", "kind": "person", "name": "Buyer", "type": "Person",
+        "purpose": "Browses the shop and places orders.", "sources": ["README.md"]},
+       {"id": "shop", "kind": "system", "name": "Web shop", "type": "Software system",
+        "purpose": "Sells products online.", "sources": ["src/"], "drill_to": "containers"},
+       {"id": "pay", "kind": "external", "name": "Payment provider", "type": "External system",
+        "purpose": "Takes card payments.", "sources": ["src/payments.py"]}],
+     "edges": [
+       {"from": "buyer", "to": "shop", "label": "browses, orders"},
+       {"from": "shop", "to": "pay", "label": "takes payments"}]},
+    {"id": "containers", "title": "Containers", "level": 2, "parent": "context",
+     "nodes": [
+       {"id": "app", "kind": "container", "name": "Shop app", "type": "Python service",
+        "purpose": "Catalogue, orders and payments.", "sources": ["src/main.py"]},
+       {"id": "db", "kind": "store", "name": "Shop database", "type": "SQL database",
+        "purpose": "Products and orders.", "sources": ["src/models.py"]}],
+     "edges": [{"from": "app", "to": "db", "label": "reads, writes"}]}
+  ]
+}
 ```
 
-Level 2 pattern (top to bottom, layers in subgraphs with hidden borders):
-```mermaid
-flowchart TB
-  classDef person fill:#08427b,stroke:#052e56,color:#fff
-  classDef cont fill:#438dd5,stroke:#2e6295,color:#fff
-  classDef ext fill:#999,stroke:#6b6b6b,color:#fff
-  customer(["<b>Customer</b><br/>Person"]):::person
-  subgraph sys["Online shop"]
-    direction TB
-    subgraph top[" "]
-      direction LR
-      web["<b>Web app</b><br/>Browser front end"]:::cont
-      api["<b>API</b><br/>Order and catalogue logic"]:::cont
-    end
-    subgraph data[" "]
-      direction LR
-      db[("<b>Database</b><br/>Orders, products")]:::cont
-    end
-  end
-  subgraph outside[" "]
-    direction LR
-    pay["<b>Payment provider</b><br/>Card payments"]:::ext
-  end
-  customer -- "uses" --> web
-  web -- "calls" --> api
-  api -- "reads, writes" --> db
-  api -- "takes payment" --> pay
-  style top fill:none,stroke:none
-  style data fill:none,stroke:none
-  style outside fill:none,stroke:none
-```
+This snippet stops at level 2 to stay short. At the default depth you also write levels 3 and 4, as `example/architecture.json` does.
+
+Rules the script enforces (it exits 1 and names each fault):
+- Every level can be reached by drilling down from level 1: the single level 1 holds a node with `drill_to` to a child level, and so on. A `drill_to` must name a level whose `parent` is this level.
+- At most 12 nodes and 15 edges in one level. If a level needs more, split by container: one deeper level per container, reached with `drill_to`. Do not shrink text or merge unrelated things to fit.
+- A person has at most two outgoing edges; combine them into one label ("uses: web, mobile").
+- Merge parallel edges between the same two nodes into one labelled edge. No edge from a node to itself.
+- Edge labels are 1 to 4 words, verb first.
+- Levels above the depth, and level 4 at a depth below 4, are refused.
+- Layers by kind, top to bottom: people, the system's own parts (callers above callees), data stores, externals. Put each thing in its right kind; the layout follows from that.
+
+## Make the page
+Run the script from this skill's folder on the docs folder:
+`python3 -I <path to this skill>/gen_arch.py docs/architecture`
+It prints the counts (levels, nodes, edges, edge crossings) and writes `index.html` and `README.md` next to the model. If it prints faults, change the model (split a level, shorten a label, merge edges, fix a name) and run it again until it is clean. Never loosen a limit, never edit `index.html` or `README.md` by hand, never write coordinates. Edge crossings are only counted; a few are normal.
+
+The page is one self-contained file: no network requests, no scripts or fonts from elsewhere. Open it from a checkout in a browser, or run `python3 -m http.server` in the folder. GitHub shows the file's source, not the page.
+
+`example/` holds a small finished model (an online shop, four levels) with its generated page and README. Look at it before the first run.
 
 ## Facts
-- Facts come from code, config and existing docs you read. Name the source.
-- Anything you cannot verify from the code is marked `[UNVERIFIED]` where it appears. Never invent a user, system, link or reason.
-- Never write secrets, tokens, keys, passwords, real data, personal names or addresses, host names, internal URLs, customer facts or private business facts. Describe a thing by its role ("the payment provider"). If you meet such a value while reading, leave it out.
-- Do not download or run tools to render. The diagrams are text and render on GitHub.
+- Facts come from the code, config and existing docs you read. Name the source in `sources`. Write in plain language: short sentences, no jargon without a gloss.
+- Anything you cannot verify from the code is marked `[UNVERIFIED]` at the start of its `purpose`. Never invent a user, system, link or reason.
+- Never write secrets, tokens, keys, passwords, real data, personal names or addresses, host names, internal URLs, customer facts or private business facts. Describe a thing by its role ("the payment provider", "the database"), and use made-up names only when an example is needed. If you meet such a value while reading, leave it out and do not copy it.
 
-## First run
-Read entry points, build and run files, dependency files, config, folder layout and tests. Write the pages for the depth. Put every uncertain item under `[UNVERIFIED]`.
+## First run (no docs yet)
+Read the repo: entry points, build and run files, dependency files, config, folder layout, tests. Write `architecture.json` for the depth, run the script, fix what it reports. Put every uncertain item under `[UNVERIFIED]`.
 
-## Later runs
-1. Read the existing pages and their "Last checked against commit" sha. See what changed in the code since then (`git diff --stat <sha> HEAD`, then the real files).
-2. Change only what differs from the code. Do not rewrite true text for style.
-3. Move the "Last checked" line on every page you checked, even if nothing else changed. A page you did not check keeps its old line, so drift stays visible.
-4. If the depth is lower than before, leave the higher pages as they are and say so. If higher, add the new levels.
-5. Remove things that no longer exist. Mark anything you can no longer verify `[UNVERIFIED]`.
+## Later runs (docs exist)
+1. Read `architecture.json` and its `last_checked` commit. See what changed in the code since then (`git diff --stat <commit> HEAD`, then the real files).
+2. Change only what differs from the code. Do not rewrite names or text for style. Leave true text alone.
+3. Move `last_checked` (commit and date) to the commit you read only after you have checked the model against the code. It is one commit for the whole model, so check every level you keep; mark what you could not check `[UNVERIFIED]`.
+4. If the request asks for a lower depth than the model has, leave the model's `depth` and deeper levels as they are and say so. If it is higher, add the new levels and raise `depth`.
+5. Fix wrong claims, remove things that no longer exist, and mark anything you can no longer verify `[UNVERIFIED]`.
+6. Run the script again so `index.html` and `README.md` match the model.
 
 ## The change description
-Say what changed and why: one line per page (changed or left alone, and the code change behind it), the depth used, the commit checked against, and the list of `[UNVERIFIED]` items. If only the "Last checked" lines moved, say that.
+Say what changed and why: one line per level (changed or left alone, and the code change behind it), the depth used, the commit checked against, and the list of `[UNVERIFIED]` items. If only `last_checked` moved, say that.
 
 ## Before you finish
-Every diagram element appears in the code. Every diagram follows the rules above (no C4 syntax, within the size limits). Every page has the "Last checked" line. No secret-shaped text. No level 4 unless the depth is 4.
+Every box and line appears in the code. The script ran clean on the final model. `index.html` and `README.md` are the script's output and are committed with the model. No secret-shaped text. The depth is 4 unless the request asked for less.
 
 ## If you run inside a review workflow
 Make the change as a branch and pull request into the project's development branch. Never answer your own questions or merge your own work.
