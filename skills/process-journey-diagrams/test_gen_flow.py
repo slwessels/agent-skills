@@ -94,6 +94,67 @@ class Valid(unittest.TestCase):
         self.assertLess(len(SCRIPT.read_text(encoding="utf-8").splitlines()), 1100)
 
 
+def css_rules(page):
+    """Map each CSS selector text in the page's style block to its declarations."""
+    css = re.search(r"<style>(.*?)</style>", page, re.S).group(1)
+    return {sel.strip(): body for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)}
+
+
+def rule(rules, selector):
+    found = [b for k, b in rules.items() if selector in [x.strip() for x in k.split(",")]]
+    assert found, selector
+    return ";".join(found)
+
+
+class PageLayout(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as t:
+            d = folder_with(t, model())
+            run("generate", d)
+            cls.page = (d / "index.html").read_text(encoding="utf-8")
+        cls.rules = css_rules(cls.page)
+
+    def test_journey_cells_have_a_minimum_width(self):
+        w = int(re.search(r"min-width:(\d+)px", rule(self.rules, "table.j td")).group(1))
+        self.assertGreaterEqual(w, 140)
+        rh = int(re.search(r"min-width:(\d+)px", rule(self.rules, "table.j th.rh")).group(1))
+        self.assertGreaterEqual(rh, 90)
+
+    def test_journey_table_is_not_squeezed_into_the_screen(self):
+        self.assertNotIn("table-layout:fixed", rule(self.rules, "table.j"))
+        self.assertIn("min-width:100%", rule(self.rules, "table.j"))
+
+    def test_journey_words_are_never_broken_mid_word(self):
+        for sel in ("table.j td", "table.j th", "table.j .cardbtn", "table.j button.link"):
+            body = rule(self.rules, sel)
+            self.assertIn("word-break:normal", body, sel)
+            self.assertIn("overflow-wrap:normal", body, sel)
+        for sel, body in self.rules.items():
+            if "table.j" in sel:
+                self.assertNotRegex(body, r"overflow-wrap:\s*(anywhere|break-word)|word-break:\s*(break-all|break-word)", sel)
+
+    def test_journey_table_scrolls_inside_its_own_frame(self):
+        self.assertRegex(self.page, r'<div class="scroll">\s*<table class="j"')
+        self.assertIn("overflow:auto", rule(self.rules, ".scroll"))
+        self.assertIn("max-width:100%", rule(self.rules, ".scroll"))
+
+    def test_diagrams_have_fit_and_actual_size_toggle(self):
+        self.assertEqual(self.page.count(">Fit to width<"), 2)
+        self.assertEqual(self.page.count(">Actual size<"), 2)
+        self.assertEqual(self.page.count('class="scroll fitbox"'), 2)
+        self.assertIn('(min-width:900px)', self.page)  # fit by default on desktop only
+
+    def test_fit_keeps_text_readable(self):
+        body = rule(self.rules, ".fit svg.dg")
+        self.assertIn("width:100%", body)
+        scale = float(re.search(r"var\(--w\)\*([\d.]+)px", body).group(1))
+        smallest = 11  # smallest font in the diagrams, in px at actual size
+        self.assertGreaterEqual(scale * smallest, 9)
+        self.assertLessEqual(scale, 1)
+        self.assertRegex(self.page, r'<svg class="dg" style="--w:\d+"')
+
+
 class Rejected(unittest.TestCase):
     def test_three_faults_each_named_nothing_written(self):
         m = model()
