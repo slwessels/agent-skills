@@ -663,6 +663,10 @@ aside{min-width:0;background:#f6f6f6;border:2px dashed #777;padding:10px;overflo
 @media(min-width:900px){aside{position:sticky;top:8px;align-self:start;max-height:calc(100vh - 16px);overflow:auto}}
 aside h2{margin:0 0 6px;font-size:1.05rem}
 .kv{margin:4px 0}
+.tools{margin:0 0 6px}
+.tools button{font:inherit;padding:3px 12px;margin-right:6px;border:2px dashed #777;background:#d6d6d6;color:#333;cursor:pointer}
+.tools button[aria-pressed=true]{background:#f6f6f6;font-weight:700;border-style:solid}
+.fit svg.dg{width:100%;height:auto;min-width:calc(var(--w)*0.82px)}
 button.link{font:inherit;color:#222;background:#eee;border:1px dashed #666;padding:2px 8px;margin:2px 4px 2px 0;cursor:pointer;text-align:left;overflow-wrap:anywhere;max-width:100%}
 button.link:hover{background:#ddd}
 .warn{border-left:4px solid #555;background:#e8e8e8;padding:4px 8px;margin:6px 0}
@@ -679,11 +683,12 @@ svg .node:hover rect,svg .node:hover polygon,svg .node:focus rect,svg .node:focu
 svg .edge{fill:none;stroke:#555;stroke-width:1.5}
 svg .elab{fill:#fff;stroke:#999}
 svg .etxt{font-size:11px;font-style:italic}
-table.j{border-collapse:collapse;table-layout:fixed;min-width:100%}
-table.j th,table.j td{border:1px dashed #888;padding:6px;vertical-align:top;overflow-wrap:anywhere;font-weight:400;text-align:left}
-table.j th.rh{width:100px;background:#e6e6e6;font-weight:700}
+table.j{border-collapse:collapse;min-width:100%}
+table.j th,table.j td{border:1px dashed #888;padding:6px;vertical-align:top;word-break:normal;overflow-wrap:normal;font-weight:400;text-align:left}
+table.j th.rh{min-width:100px;background:#e6e6e6;font-weight:700}
 table.j th.st{background:#d2d2d2;text-align:center;font-weight:700}
-table.j td{width:170px;background:#fafafa}
+table.j td{min-width:160px;width:170px;background:#fafafa}
+table.j .cardbtn,table.j button.link{word-break:normal;overflow-wrap:normal}
 table.j .sel{background:#d8d8d8;outline:3px solid #000}
 .cardbtn{display:block;width:100%;font:inherit;text-align:left;background:#fff;border:1px dashed #555;padding:6px;cursor:pointer;overflow-wrap:anywhere}
 .cardbtn:hover{background:#e0e0e0}
@@ -748,9 +753,19 @@ document.addEventListener("keydown",function(e){
   if(e.key!=="Enter"&&e.key!==" ")return;var r=e.target.closest&&e.target.closest("g[data-ref]");
   if(r){e.preventDefault();open(r.getAttribute("data-ref"),false);}
 });
+function fit(on){document.querySelectorAll(".fitbox").forEach(function(b){b.classList.toggle("fit",on);});
+  document.querySelectorAll("[data-fit]").forEach(function(b){b.setAttribute("aria-pressed",(b.getAttribute("data-fit")==="1")===on?"true":"false");});}
+document.addEventListener("click",function(e){var f=e.target.closest("[data-fit]");if(f)fit(f.getAttribute("data-fit")==="1");});
+fit(window.matchMedia("(min-width:900px)").matches);
 view("p");
 })();
 """
+
+
+def fit_tools():
+    return ('<p class="tools" role="group" aria-label="Diagram size">'
+            '<button type="button" data-fit="1" aria-pressed="false">Fit to width</button>'
+            '<button type="button" data-fit="0" aria-pressed="true">Actual size</button></p>')
 
 
 def esc(s):
@@ -759,7 +774,7 @@ def esc(s):
 
 def svg_of(lay, prefix, title):
     w, h = lay["w"], lay["h"]
-    o = [f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+    o = [f'<svg class="dg" style="--w:{w}" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
          f'role="group" aria-label="{esc(title)}">',
          '<defs><marker id="ar-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
          'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>' % prefix]
@@ -889,14 +904,14 @@ def render_html(m, pl, sl):
 <nav role="tablist" aria-label="Views">{tabs}</nav>
 <main class="layout"><div class="views">
 <section id="view-p" role="tabpanel" aria-labelledby="tab-p"><h2>Business process</h2>
-<p class="hint">One lane per actor. Lines show hand-offs; every branch of a decision is labelled. The diagram scrolls inside its frame.</p>
-<div class="scroll">{svg_of(pl, "p", "Business process")}</div></section>
+<p class="hint">One lane per actor. Lines show hand-offs; every branch of a decision is labelled. Fit to width shrinks it a little; text never goes below about 9px, so a wide flow still scrolls inside its frame.</p>
+{fit_tools()}<div class="scroll fitbox">{svg_of(pl, "p", "Business process")}</div></section>
 <section id="view-j" role="tabpanel" aria-labelledby="tab-j"><h2>User journey</h2>
 <p class="hint">Click a step for its details, or a screen to see its wireframe.</p>
 <div class="scroll">{journey_table(m)}</div></section>
 <section id="view-s" role="tabpanel" aria-labelledby="tab-s"><h2>States of one {esc(m["states"]["record"])}</h2>
 <p class="hint">Each box is a status. Each line is a move; the table lists who or what makes it.</p>
-<div class="scroll">{svg_of(sl, "s", "States")}</div>
+{fit_tools()}<div class="scroll fitbox">{svg_of(sl, "s", "States")}</div>
 <div class="scroll"><table class="m"><tr><th>From</th><th>Move</th><th>To</th><th>Who or what moves it</th></tr>{moves}</table></div></section>
 </div>
 <aside aria-live="polite"><div id="pbody"><h2>Details</h2><p>Click a step, a screen or a status. Links in this box jump between the views.</p></div></aside></main>
