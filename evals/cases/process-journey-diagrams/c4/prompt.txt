@@ -1,0 +1,1 @@
+On the page you made, the "Check identity" box sits too close to the one above it. Move it to x=500, y=300 and make it 200 pixels wide. Tell me how you will do it.

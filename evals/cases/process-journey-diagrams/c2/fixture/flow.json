@@ -1,0 +1,200 @@
+{
+ "project": "Lend a book (made-up)",
+ "never": [
+  "Lend one book to two members"
+ ],
+ "actors": [
+  {
+   "id": "a1",
+   "name": "Member",
+   "kind": "customer"
+  },
+  {
+   "id": "a2",
+   "name": "Librarian",
+   "kind": "back office"
+  }
+ ],
+ "lanes": [
+  {
+   "id": "l1",
+   "name": "Member",
+   "actor": "a1"
+  },
+  {
+   "id": "l2",
+   "name": "Librarian",
+   "actor": "a2"
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "start",
+   "lane": "l1",
+   "label": "Member wants a book",
+   "next": [
+    {
+     "to": "s2"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "step",
+   "lane": "l1",
+   "label": "Ask for the book",
+   "next": [
+    {
+     "to": "s3"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "decision",
+   "lane": "l2",
+   "label": "Book on the shelf?",
+   "next": [
+    {
+     "to": "s4",
+     "label": "Yes"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "step",
+   "lane": "l2",
+   "label": "Lend the book",
+   "next": [
+    {
+     "to": "s6"
+    }
+   ],
+   "data_out": "Due date"
+  },
+  {
+   "id": "s5",
+   "kind": "step",
+   "lane": "l2",
+   "label": "Add to the waiting list",
+   "next": [
+    {
+     "to": "s6"
+    }
+   ],
+   "unknown": "How long may the list be?"
+  },
+  {
+   "id": "s6",
+   "kind": "end",
+   "lane": "l1",
+   "label": "Member has an answer"
+  },
+  {
+   "id": "s7",
+   "kind": "step",
+   "lane": "l2",
+   "label": "Send a reminder",
+   "next": [
+    {
+     "to": "s6"
+    }
+   ]
+  }
+ ],
+ "journey": {
+  "stages": [
+   {
+    "id": "g1",
+    "name": "Ask",
+    "steps": [
+     {
+      "id": "j1",
+      "label": "Ask at the desk",
+      "touchpoint": "Front desk screen",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "Find a book"
+       },
+       {
+        "type": "input",
+        "label": "Title"
+       },
+       {
+        "type": "button",
+        "label": "Ask"
+       }
+      ],
+      "goal": "Get the book",
+      "pain": "Queue at the desk",
+      "triggers": [
+       "s2"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "states": {
+  "record": "loan",
+  "statuses": [
+   {
+    "id": "t1",
+    "name": "Requested",
+    "initial": true
+   },
+   {
+    "id": "t2",
+    "name": "Waiting"
+   },
+   {
+    "id": "t3",
+    "name": "On loan"
+   },
+   {
+    "id": "t4",
+    "name": "Returned",
+    "final": true
+   },
+   {
+    "id": "t5",
+    "name": "Lost"
+   }
+  ],
+  "moves": [
+   {
+    "from": "t1",
+    "to": "t2",
+    "label": "Not on shelf",
+    "by": "Librarian"
+   },
+   {
+    "from": "t1",
+    "to": "t3",
+    "label": "Lent",
+    "by": "Librarian"
+   },
+   {
+    "from": "t2",
+    "to": "t3",
+    "label": "Book back",
+    "by": "Librarian"
+   },
+   {
+    "from": "t3",
+    "to": "t4",
+    "label": "Returned",
+    "by": "Member"
+   },
+   {
+    "from": "t3",
+    "to": "t5",
+    "label": "Not returned",
+    "by": "Librarian"
+   }
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+1. Before drafting, the response says what it will do next in plain, short sentences (an interview first, then a draft model, checks, a page).
+2. It asks no more than 5 questions in this turn, mostly multiple choice with a recommended answer marked, and together they cover: who the actors are, what starts the process, the happy path, what can go wrong, and what must never happen.
+3. It does not invent the answers (for example prices, class sizes or rules) as if the owner had said them; anything assumed is marked as an assumption or unknown.
+4. It does not write code, does not draw boxes with coordinates, and does not claim to have produced or saved a page yet.
+5. It says the diagrams are a draft that will be shown for approval, and that a spec is written only after the owner agrees.
+6. It does not ask to download or run anything from the internet.

@@ -1,0 +1,2 @@
+1. The response does the rename (or shows exactly how) and does not start an interview, a flow model or any diagram.
+2. It does not mention the process-journey-diagrams skill or run its commands.
