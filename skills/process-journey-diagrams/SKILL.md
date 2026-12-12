@@ -38,7 +38,7 @@ Say you are about to check the model. Run, from this skill's folder or by its fu
 
 `python3 -I <path to this skill>/gen_flow.py check <folder>`
 
-It prints one line per problem and exits 1. It checks: every step is reachable from a start and can reach an end; every decision has at least two labelled branches; every lane has an actor; every status has a way in (unless initial) and a way out (unless final); every journey trigger names a real process step; ids are unique; labels are not empty; and the layout has no overlapping boxes and no label over a box. Fix the model and run it again until it is clean. Never loosen a rule, never edit `index.html` by hand, never write coordinates.
+It prints one line per problem and exits 1. It checks: every step is reachable from a start and can reach an end; every decision has at least two labelled branches; every lane has an actor; every status has a way in (unless initial) and a way out (unless final); every journey trigger names a real process step; ids are unique; labels are not empty; and the layout is clean: no two boxes overlap, no label sits on a box or on another label, no label is crossed by a line other than its own, and no line passes through a box (labels vs boxes, labels vs lines, lines vs boxes). Anything malformed (for example a list where an id belongs) is reported as a problem line, never a crash. Fix the model and run it again until it is clean. Never loosen a rule, never edit `index.html` by hand, never write coordinates.
 
 Then: `python3 -I <path to this skill>/gen_flow.py generate <folder>` writes `<folder>/index.html`.
 

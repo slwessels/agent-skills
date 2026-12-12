@@ -92,6 +92,11 @@ def _list(d, key, where, errs, limit):
     return [x for x in v if isinstance(x, dict) or errs.append(f"{where}: every item of '{key}' must be an object")]
 
 
+def _in(x, coll):
+    """x is a text id that is in coll (a list or dict where an id belongs is just 'not in')."""
+    return isinstance(x, str) and x in coll
+
+
 def _ids(items, what, errs):
     """Check id format and uniqueness; return the set of good ids."""
     seen = set()
@@ -133,7 +138,7 @@ def validate(m):
         w = f"lane '{ln.get('id')}'"
         _keys(ln, ("id", "name", "actor"), (), w, errs)
         _text(ln, "name", w, errs, 30)
-        if "actor" in ln and ln["actor"] not in actor_ids:
+        if "actor" in ln and not _in(ln["actor"], actor_ids):
             errs.append(f"{w}: no actor '{ln['actor']}'; every lane needs an actor")
     lane_ids = _ids(lanes, "lane", errs)
     step_ids = _ids(steps, "step", errs)
@@ -146,7 +151,7 @@ def validate(m):
             errs.append(f"{w}: 'kind' must be one of {', '.join(STEP_KINDS)}")
         starts += kind == "start"
         ends += kind == "end"
-        if "lane" in s and s["lane"] not in lane_ids:
+        if "lane" in s and not _in(s["lane"], lane_ids):
             errs.append(f"{w}: no lane '{s['lane']}'")
         lab = _text(s, "label", w, errs, 54)
         if lab and len(wrap(lab, 15 if kind == "decision" else 19)) > 3:
@@ -169,7 +174,7 @@ def validate(m):
                 errs.append(f"{w}: two branches have the same label")
         for b in nxt:
             _keys(b, ("to",), ("label",), f"{w} branch", errs)
-            if b.get("to") not in step_ids:
+            if not _in(b.get("to"), step_ids):
                 errs.append(f"{w}: branch goes to '{b.get('to')}', which is not a step")
             if b.get("to") == s.get("id"):
                 errs.append(f"{w}: a step cannot lead to itself")
@@ -190,8 +195,8 @@ def validate(m):
 
 def _reachability(steps, ids):
     """Every step must be reachable from a start and able to reach an end (bad references are ignored here)."""
-    steps = [s for s in steps if s.get("id") in ids]
-    out = {s["id"]: [b["to"] for b in s["next"] if isinstance(b, dict) and b.get("to") in ids]
+    steps = [s for s in steps if _in(s.get("id"), ids)]
+    out = {s["id"]: [b["to"] for b in s["next"] if isinstance(b, dict) and _in(b.get("to"), ids)]
            if isinstance(s.get("next"), list) else [] for s in steps}
     back = {i: [] for i in out}
     for a, bs in out.items():
@@ -254,7 +259,7 @@ def _journey_check(m, step_ids, errs):
             errs.append(f"{w}: 'triggers' must be a list of process step ids")
             trig = []
         for t in trig:
-            if t not in step_ids:
+            if not _in(t, step_ids):
                 errs.append(f"{w}: triggers process step '{t}', which does not exist")
         blocks = _list(s, "wireframe", w, errs, LIMITS["blocks"])
         if "wireframe" in s and not blocks:
@@ -299,14 +304,14 @@ def _states_check(m, errs):
         _text(mv, "by", w, errs, 40)
         _text(mv, "unknown", w, errs, 200)
         for e in ("from", "to"):
-            if mv.get(e) not in ids:
+            if not _in(mv.get(e), ids):
                 errs.append(f"{w}: '{mv.get(e)}' is not a status")
         if mv.get("from") == mv.get("to"):
             errs.append(f"{w}: a move cannot start and end in the same status")
-    ins = {mv.get("to") for mv in mvs}
-    outs = {mv.get("from") for mv in mvs}
+    ins = {mv["to"] for mv in mvs if isinstance(mv.get("to"), str)}
+    outs = {mv["from"] for mv in mvs if isinstance(mv.get("from"), str)}
     for s in sts:
-        if s.get("id") not in ids:
+        if not _in(s.get("id"), ids):
             continue
         if s["id"] not in ins and s.get("initial") is not True:
             errs.append(f"status '{s['id']}' has no way in (no move leads to it and it is not initial)")
@@ -482,12 +487,22 @@ class Router:
         return out
 
 
+def _foreign_hit(edges, ei, si, r):
+    """Does label rectangle r touch any line segment other than segment si of edge ei (its own)?"""
+    for oj, o in enumerate(edges):
+        for sj in range(len(o["pts"]) - 1):
+            if (oj != ei or sj != si) and _seg_hits(o["pts"][sj], o["pts"][sj + 1], r):
+                return True
+    return False
+
+
 def place_labels(edges, boxes):
-    """Put each edge label on a free stretch of its line. Returns problems."""
+    """Put each edge label on a stretch of its own line that no other line and no box touches. Returns problems."""
     errs, placed = [], []
     boxr = [(b["x"] - 2, b["y"] - 2, b["w"] + 4, b["h"] + 4) for b in boxes.values()]
+    ts = (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.15, 0.85, 0.1, 0.9)
     for ei, e in enumerate(edges):
-        e["lab"] = None
+        e["lab"], e["lab_seg"] = None, -1
         if not e["label"]:
             continue
         w, h = int(len(e["label"]) * 6.2) + 12, 18
@@ -498,7 +513,7 @@ def place_labels(edges, boxes):
             if length < 20:
                 continue
             horiz = p[1] == q[1]
-            for k, (t, mode) in enumerate((t, m) for t in (0.5, 0.3, 0.7, 0.15, 0.85) for m in (0, 1, 2)):
+            for k, (t, mode) in enumerate((t, m) for t in ts for m in (0, 1, 2)):
                 cx, cy = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
                 if mode == 0:
                     r = (int(cx - w / 2), int(cy - h / 2), w, h)
@@ -506,25 +521,23 @@ def place_labels(edges, boxes):
                     r = (int(cx - w / 2), int(cy - h - 3 if mode == 1 else cy + 3), w, h)
                 else:
                     r = (int(cx + 4 if mode == 1 else cx - w - 4), int(cy - h / 2), w, h)
-                if r[0] < 0 or r[1] < 0 or any(_overlap(r, b) for b in boxr) or any(_overlap(r, o) for o in placed):
+                if (r[0] < 0 or r[1] < 0 or any(_overlap(r, b) for b in boxr) or any(_overlap(r, o) for o in placed)
+                        or _foreign_hit(edges, ei, si, r)):
                     continue
                 pen = si * 6 + k * 4
-                for oj, o in enumerate(edges):
-                    for sj in range(len(o["pts"]) - 1):
-                        if (oj != ei or abs(sj - si) > 0) and _seg_hits(o["pts"][sj], o["pts"][sj + 1], r):
-                            pen += 300
                 if best is None or pen < best[0]:
-                    best = (pen, r)
+                    best = (pen, r, si)
         if best is None:
             errs.append(f"layout: no free place for the label '{e['label']}' on {e['from']} -> {e['to']}")
         else:
-            e["lab"] = best[1]
+            e["lab"], e["lab_seg"] = best[1], best[2]
             placed.append(best[1])
     return errs
 
 
 def verify(lay):
-    """Independent self-check of a layout. Returns problems."""
+    """Independent self-check of a layout: boxes vs boxes, labels vs boxes, labels vs labels, labels vs lines,
+    lines vs boxes. Returns problems."""
     errs, boxes = [], list(lay["boxes"].items())
     rects = {i: (b["x"], b["y"], b["w"], b["h"]) for i, b in boxes}
     for n, (i, a) in enumerate(rects.items()):
@@ -533,15 +546,18 @@ def verify(lay):
         for j, b in list(rects.items())[n + 1:]:
             if _overlap(a, b):
                 errs.append(f"layout: boxes '{i}' and '{j}' overlap")
-    labs = [(e, e["lab"]) for e in lay["edges"] if e.get("lab")]
-    for n, (e, r) in enumerate(labs):
+    edges = lay["edges"]
+    labs = [(ei, e, e["lab"]) for ei, e in enumerate(edges) if e.get("lab")]
+    for n, (ei, e, r) in enumerate(labs):
         for i, a in rects.items():
             if _overlap(r, a):
                 errs.append(f"layout: label '{e['label']}' crosses box '{i}'")
-        for e2, r2 in labs[n + 1:]:
+        for _, e2, r2 in labs[n + 1:]:
             if _overlap(r, r2):
                 errs.append(f"layout: labels '{e['label']}' and '{e2['label']}' overlap")
-    for e in lay["edges"]:
+        if _foreign_hit(edges, ei, e.get("lab_seg", -1), r):
+            errs.append(f"layout: label '{e['label']}' is crossed by another line")
+    for e in edges:
         for p, q in zip(e["pts"], e["pts"][1:]):
             for i, a in rects.items():
                 if _seg_hits(p, q, a):
@@ -718,8 +734,12 @@ function open(ref,jump){
   var t=document.querySelectorAll('[data-ref="'+ref+'"]');
   for(var i=0;i<t.length;i++)t[i].classList.add("sel");
   if(jump){view(k==="p"?"p":k==="s"?"s":"j");if(t[0])t[0].scrollIntoView({block:"nearest",inline:"nearest"});}
+  if(window.matchMedia("(max-width:899px)").matches){
+    var bk=mk("button","link","Back to the diagram");bk.type="button";bk.setAttribute("data-back","1");B.appendChild(bk);
+    document.querySelector("aside").scrollIntoView({block:"start"});}
 }
 document.addEventListener("click",function(e){
+  if(e.target.closest("[data-back]")){var s=document.querySelector(".sel");if(s)s.scrollIntoView({block:"center"});else window.scrollTo(0,0);return;}
   var g=e.target.closest("[data-go]");if(g){open(g.getAttribute("data-go"),true);return;}
   var r=e.target.closest("[data-ref]");if(r)open(r.getAttribute("data-ref"),false);
   var t=e.target.closest("[data-tab]");if(t)view(t.getAttribute("data-tab"));
@@ -747,9 +767,11 @@ def svg_of(lay, prefix, title):
         if lay["left"]:
             o.append(f'<rect class="lane{" alt" if i % 2 else ""}" x="0.5" y="{ln["top"]}" width="{w - 1}" '
                      f'height="{ln["h"]}"/>')
-            o.append(f'<text class="lname" x="8" y="{ln["top"] + ln["h"] // 2 - 2}">'
-                     f'{esc(" / ".join(wrap(ln["name"], 14)[:2]))}</text>')
-            o.append(f'<text class="lsub" x="8" y="{ln["top"] + ln["h"] // 2 + 14}">{esc(ln["sub"])}</text>')
+            nm = wrap(ln["name"], 14)
+            y0 = ln["top"] + ln["h"] // 2 - (len(nm) * 14 + 16) // 2 + 11
+            o.append('<text class="lname" x="8">' + "".join(
+                f'<tspan x="8" y="{y0 + i * 14}">{esc(t)}</tspan>' for i, t in enumerate(nm)) + '</text>')
+            o.append(f'<text class="lsub" x="8" y="{y0 + len(nm) * 14 + 2}">{esc(ln["sub"])}</text>')
     for e in lay["edges"]:
         pts = " ".join(f"{x},{y}" for x, y in e["pts"])
         o.append(f'<polyline class="edge" points="{pts}" marker-end="url(#ar-{prefix})"/>')
@@ -891,7 +913,13 @@ def q(s):
 
 
 def end(s):
+    s = s.rstrip()
     return s if s[-1:] in ".?!" else s + "."
+
+
+def cell(s):
+    """Text for a markdown table cell: the pipe is escaped so it cannot split the cell."""
+    return str(s).replace("|", "\\|")
 
 
 def render_spec(m):
@@ -914,7 +942,7 @@ def render_spec(m):
          "## Boundaries", "",
          "Always: follow the steps and branches below in order.",
          "Ask first: any change to a step, a branch or a status.",
-         "Never: " + ("; ".join(m["never"]) if m.get("never") else "[NEEDS ANSWER] nothing was listed"), "",
+         "Never: " + ("; ".join(m["never"]) if m.get("never") else "[NEEDS ANSWER: what must never happen? nothing was listed]"), "",
          "## Requirements", ""]
     for n, s in enumerate(m["steps"], 1):
         ln = lane[s["lane"]]
@@ -937,9 +965,9 @@ def render_spec(m):
             then = f"{q(steps[s['next'][0]['to']]['label'])} comes next"
         o += [f"### R{n}: {s['label']}", f"- Given: {end(given)}", f"- When: {end(when)}", f"- Then: {end(then)}"]
         if s.get("data_in"):
-            o.append(f"- Needs: {s['data_in']}.")
+            o.append(f"- Needs: {end(s['data_in'])}")
         if s.get("data_out"):
-            o.append(f"- Produces: {s['data_out']}.")
+            o.append(f"- Produces: {end(s['data_out'])}")
         o.append("")
         if s.get("unknown"):
             unknowns.append(f"R{n} {q(s['label'])}: {s['unknown']}")
@@ -961,12 +989,12 @@ def render_spec(m):
         ins = "; ".join(f"{sts[x['from']]['name']} ({x['label']}, by {x['by']})" for x in st["moves"] if x["to"] == s["id"])
         outs = "; ".join(f"{sts[x['to']]['name']} ({x['label']}, by {x['by']})" for x in st["moves"] if x["from"] == s["id"])
         role = ", ".join(r for r, f in (("start", s.get("initial")), ("end", s.get("final"))) if f)
-        o.append(f"| {s['name']} | {role or '-'} | {ins or '-'} | {outs or '-'} |")
+        o.append(f"| {cell(s['name'])} | {role or '-'} | {cell(ins) or '-'} | {cell(outs) or '-'} |")
         if s.get("unknown"):
             unknowns.append(f"Status {q(s['name'])}: {s['unknown']}")
     o += ["", "| From | To | What happens | Who or what moves it |", "|---|---|---|---|"]
     for x in st["moves"]:
-        o.append(f"| {sts[x['from']]['name']} | {sts[x['to']]['name']} | {x['label']} | {x['by']} |")
+        o.append(f"| {cell(sts[x['from']]['name'])} | {cell(sts[x['to']]['name'])} | {cell(x['label'])} | {cell(x['by'])} |")
         if x.get("unknown"):
             unknowns.append(f"Move {q(x['label'])}: {x['unknown']}")
     o += ["", "## Journey", ""]
@@ -974,12 +1002,12 @@ def render_spec(m):
         o.append(f"### {g['name']}")
         for j in g["steps"]:
             trig = ", ".join(q(steps[x]["label"]) for x in j.get("triggers", [])) or "nothing"
-            o.append(f"- {j['label']} (screen: {j['touchpoint']}). Goal: {j['goal']}. Pain: {j['pain']}. Triggers: {trig}.")
+            o.append(f"- {j['label']} (screen: {j['touchpoint']}). Goal: {end(j['goal'])} Pain: {end(j['pain'])} Triggers: {trig}.")
             if j.get("unknown"):
                 unknowns.append(f"Journey step {q(j['label'])}: {j['unknown']}")
         o.append("")
     o += ["## Open questions", ""]
-    o += [f"- [NEEDS ANSWER] {u}" for u in unknowns] or ["- None marked in the model."]
+    o += [f"- [NEEDS ANSWER: {u}]" for u in unknowns] or ["- None marked in the model."]
     o += ["", "## Sign-off", "", "Approved by: ... on: ...", ""]
     return "\n".join(o)
 

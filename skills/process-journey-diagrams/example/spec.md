@@ -182,9 +182,9 @@ Never: Open an account before the identity is checked; Show one customer's detai
 
 ## Open questions
 
-- [NEEDS ANSWER] R10 "Review the risk": How long may a risk review take?
-- [NEEDS ANSWER] Status "Declined": May a declined customer apply again at once?
-- [NEEDS ANSWER] Journey step "Wait for the answer": Do we email the customer at every status change?
+- [NEEDS ANSWER: R10 "Review the risk": How long may a risk review take?]
+- [NEEDS ANSWER: Status "Declined": May a declined customer apply again at once?]
+- [NEEDS ANSWER: Journey step "Wait for the answer": Do we email the customer at every status change?]
 
 ## Sign-off
 

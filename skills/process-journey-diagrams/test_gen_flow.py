@@ -77,6 +77,15 @@ class Valid(unittest.TestCase):
             self.assertNotIn("<b>in</b>", page)
             self.assertIn("&lt;b&gt;", page)
 
+    def test_narrow_screen_scrolls_to_details_and_offers_a_way_back(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = folder_with(t, model())
+            run("generate", d)
+            page = (d / "index.html").read_text(encoding="utf-8")
+            self.assertIn("max-width:899px", page)
+            self.assertIn('querySelector("aside").scrollIntoView', page)
+            self.assertIn("Back to the diagram", page)
+
     def test_script_uses_only_the_standard_library(self):
         tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
         mods = {n.names[0].name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import)}
@@ -148,6 +157,29 @@ class Rejected(unittest.TestCase):
         self.one(lambda m: step(m, "s_fill").update(x=10), "'x' is a coordinate")
         self.one(lambda m: step(m, "s_fill").update(colour="red"), "unknown key 'colour'")
 
+    def test_malformed_references_give_problems_not_a_traceback(self):
+        muts = [
+            lambda m: m["lanes"][0].update(actor=["a_cust"]),
+            lambda m: step(m, "s_fill").update(lane={"x": 1}),
+            lambda m: step(m, "s_fill")["next"][0].update(to=["s_done"]),
+            lambda m: m["journey"]["stages"][1]["steps"][0].update(triggers=[["s_fill"], {"a": 1}]),
+            lambda m: m["states"]["moves"][0].update(**{"from": ["st_draft"]}),
+            lambda m: m["states"]["moves"][0].update(to={"a": 1}),
+            lambda m: m["states"]["statuses"][0].update(id=["st_draft"]),
+            lambda m: step(m, "s_fill").update(id=["s_fill"]),
+        ]
+        for n, mut in enumerate(muts):
+            m = model()
+            mut(m)
+            with tempfile.TemporaryDirectory() as t:
+                d = folder_with(t, m)
+                for cmd in ("check", "generate", "spec"):
+                    r = run(cmd, d)
+                    self.assertEqual(r.returncode, 1, (n, cmd, r.stderr))
+                    self.assertNotIn("Traceback", r.stderr, (n, cmd))
+                    self.assertIn("problem(s)", r.stderr)
+                self.assertEqual(sorted(p.name for p in d.iterdir()), ["flow.json"])
+
     def test_bad_json_and_missing_file(self):
         with tempfile.TemporaryDirectory() as t:
             self.assertEqual(run("check", t).returncode, 1)
@@ -190,6 +222,17 @@ class Spec(unittest.TestCase):
         self.assertIn("| Draft | start |", self.md)
         self.assertIn("| Declined | end |", self.md)
         self.assertIn("| From | To | What happens | Who or what moves it |", self.md)
+
+    def test_needs_answer_form_pipes_and_dots(self):
+        m = model()
+        m["states"]["statuses"][1]["name"] = "A|B"
+        step(m, "s_fill")["data_in"] = "Name and email."
+        step(m, "s_fill")["data_out"] = "A record."
+        md = gf.render_spec(m)
+        self.assertIn("A\\|B", md)
+        self.assertNotRegex(md, r"[^.]\.\.(?!\.)")
+        self.assertIn("[NEEDS ANSWER: ", md)
+        self.assertNotIn("[NEEDS ANSWER] ", md)
 
     def test_open_questions_and_sections(self):
         part = self.md.split("## Open questions")[1].split("## Sign-off")[0]
@@ -254,6 +297,39 @@ class Layout(unittest.TestCase):
                     seg = (min(p[0], q[0]), min(p[1], q[1]), abs(p[0] - q[0]), abs(p[1] - q[1]))
                     for i, a in rects_of(lay).items():
                         self.assertFalse(overlap(seg, a), f"{name}: {e['from']}->{e['to']} crosses {i}")
+
+    def test_checker_catches_a_label_crossed_by_a_line(self):
+        for name, lay in self.layouts():
+            self.assertEqual(gf.verify(lay), [], name)
+        lay = gf.state_layout(model())
+        e = next(x for x in lay["edges"] if x["label"] and x["lab"])
+        other = next(o for o in lay["edges"] if o is not e)
+        x, y = other["pts"][0]
+        e["lab"] = (x - 30, y - 9, 60, 18)   # park the label on another edge's first point
+        self.assertTrue(any("crossed by another line" in m for m in gf.verify(lay)), gf.verify(lay))
+
+    def test_random_models_lay_out_cleanly(self):
+        import random
+        rnd = random.Random(7)
+        for n in range(12):
+            k = rnd.randint(4, 9)
+            lanes = [{"id": f"l{i}", "name": f"Lane {i}"} for i in range(3)]
+            nodes = [{"id": f"n{i}", "kind": "step", "w": 160, "h": 60, "lane": f"l{rnd.randint(0, 2)}",
+                      "lines": ["x"], "root": i == 0} for i in range(k)]
+            edges = [{"from": f"n{i}", "to": f"n{i + 1}", "label": rnd.choice(["", "Yes", "No", "Needs more"])}
+                     for i in range(k - 1)]
+            for _ in range(2):
+                a, b = rnd.sample(range(k), 2)
+                edges.append({"from": f"n{a}", "to": f"n{b}", "label": "Back"})
+            lay = gf.build_layout(nodes, edges, lanes, gf.LABEL_W)
+            self.assertEqual(lay["problems"], [], (n, lay["problems"]))
+
+    def test_long_lane_names_are_not_cut(self):
+        m = model()
+        m["lanes"][0]["name"] = "Customer service back office team"   # wraps to 3 lines
+        lay = gf.process_layout(m)
+        svg = gf.svg_of(lay, "p", "x")
+        self.assertIn(">office team</tspan>", svg)
 
     def test_checker_catches_a_bad_layout(self):
         lay = gf.process_layout(model())
