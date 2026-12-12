@@ -1,0 +1,492 @@
+{
+ "project": "Open a bank account (made-up example)",
+ "summary": "A customer applies online for a current account. The bank checks the form, the identity and the risk, then opens the account or declines.",
+ "never": [
+  "Open an account before the identity is checked",
+  "Show one customer's details to another customer"
+ ],
+ "actors": [
+  {
+   "id": "a_cust",
+   "name": "Customer",
+   "kind": "customer"
+  },
+  {
+   "id": "a_staff",
+   "name": "Bank staff",
+   "kind": "back office"
+  },
+  {
+   "id": "a_sys",
+   "name": "Bank system",
+   "kind": "system"
+  },
+  {
+   "id": "a_id",
+   "name": "Identity service",
+   "kind": "third party"
+  }
+ ],
+ "lanes": [
+  {
+   "id": "l_cust",
+   "name": "Customer",
+   "actor": "a_cust"
+  },
+  {
+   "id": "l_sys",
+   "name": "Bank system",
+   "actor": "a_sys"
+  },
+  {
+   "id": "l_id",
+   "name": "Identity service",
+   "actor": "a_id"
+  },
+  {
+   "id": "l_staff",
+   "name": "Bank staff",
+   "actor": "a_staff"
+  }
+ ],
+ "steps": [
+  {
+   "id": "s_start",
+   "kind": "start",
+   "lane": "l_cust",
+   "label": "Wants a bank account",
+   "next": [
+    {
+     "to": "s_fill"
+    }
+   ]
+  },
+  {
+   "id": "s_fill",
+   "kind": "step",
+   "lane": "l_cust",
+   "label": "Fill in the application form",
+   "data_out": "Name, date of birth, address, account type",
+   "next": [
+    {
+     "to": "s_submit"
+    }
+   ]
+  },
+  {
+   "id": "s_submit",
+   "kind": "step",
+   "lane": "l_cust",
+   "label": "Send the application",
+   "next": [
+    {
+     "to": "s_complete"
+    }
+   ]
+  },
+  {
+   "id": "s_complete",
+   "kind": "decision",
+   "lane": "l_sys",
+   "label": "Form complete?",
+   "next": [
+    {
+     "to": "s_id",
+     "label": "Complete"
+    },
+    {
+     "to": "s_fix",
+     "label": "Missing details"
+    }
+   ]
+  },
+  {
+   "id": "s_fix",
+   "kind": "step",
+   "lane": "l_cust",
+   "label": "Add the missing details",
+   "next": [
+    {
+     "to": "s_submit"
+    }
+   ]
+  },
+  {
+   "id": "s_id",
+   "kind": "step",
+   "lane": "l_id",
+   "label": "Check identity",
+   "data_in": "Name, date of birth",
+   "data_out": "Match or no match",
+   "next": [
+    {
+     "to": "s_idok"
+    }
+   ]
+  },
+  {
+   "id": "s_idok",
+   "kind": "decision",
+   "lane": "l_id",
+   "label": "Identity matched?",
+   "next": [
+    {
+     "to": "s_risk",
+     "label": "Match"
+    },
+    {
+     "to": "s_hand",
+     "label": "No match"
+    }
+   ]
+  },
+  {
+   "id": "s_hand",
+   "kind": "step",
+   "lane": "l_staff",
+   "label": "Check identity by hand",
+   "next": [
+    {
+     "to": "s_handok"
+    }
+   ]
+  },
+  {
+   "id": "s_handok",
+   "kind": "decision",
+   "lane": "l_staff",
+   "label": "Staff satisfied?",
+   "next": [
+    {
+     "to": "s_risk",
+     "label": "Satisfied"
+    },
+    {
+     "to": "s_decline",
+     "label": "Not satisfied"
+    }
+   ]
+  },
+  {
+   "id": "s_risk",
+   "kind": "step",
+   "lane": "l_staff",
+   "label": "Review the risk",
+   "unknown": "How long may a risk review take?",
+   "next": [
+    {
+     "to": "s_riskok"
+    }
+   ]
+  },
+  {
+   "id": "s_riskok",
+   "kind": "decision",
+   "lane": "l_staff",
+   "label": "Risk acceptable?",
+   "next": [
+    {
+     "to": "s_open",
+     "label": "Acceptable"
+    },
+    {
+     "to": "s_decline",
+     "label": "Too high"
+    }
+   ]
+  },
+  {
+   "id": "s_open",
+   "kind": "step",
+   "lane": "l_sys",
+   "label": "Open the account",
+   "data_out": "Account number",
+   "next": [
+    {
+     "to": "s_welcome"
+    }
+   ]
+  },
+  {
+   "id": "s_welcome",
+   "kind": "step",
+   "lane": "l_sys",
+   "label": "Send the welcome message",
+   "data_in": "Account number",
+   "next": [
+    {
+     "to": "s_done"
+    }
+   ]
+  },
+  {
+   "id": "s_done",
+   "kind": "end",
+   "lane": "l_cust",
+   "label": "Account is open"
+  },
+  {
+   "id": "s_decline",
+   "kind": "step",
+   "lane": "l_staff",
+   "label": "Send the decline notice",
+   "next": [
+    {
+     "to": "s_no"
+    }
+   ]
+  },
+  {
+   "id": "s_no",
+   "kind": "end",
+   "lane": "l_staff",
+   "label": "Application declined"
+  }
+ ],
+ "journey": {
+  "stages": [
+   {
+    "id": "g_choose",
+    "name": "Choose",
+    "steps": [
+     {
+      "id": "j_choose",
+      "label": "Pick an account type",
+      "touchpoint": "Account types page",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "Choose your account"
+       },
+       {
+        "type": "list",
+        "label": "Everyday account"
+       },
+       {
+        "type": "list",
+        "label": "Savings account"
+       },
+       {
+        "type": "button",
+        "label": "Apply now"
+       }
+      ],
+      "goal": "Pick the right account",
+      "pain": "Many similar choices",
+      "feeling": "okay"
+     }
+    ]
+   },
+   {
+    "id": "g_apply",
+    "name": "Apply",
+    "steps": [
+     {
+      "id": "j_form",
+      "label": "Fill in the form",
+      "touchpoint": "Application form",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "Your details"
+       },
+       {
+        "type": "input",
+        "label": "Full name"
+       },
+       {
+        "type": "input",
+        "label": "Date of birth"
+       },
+       {
+        "type": "input",
+        "label": "Address"
+       },
+       {
+        "type": "button",
+        "label": "Send"
+       }
+      ],
+      "goal": "Finish quickly",
+      "pain": "The form is long",
+      "feeling": "bad",
+      "triggers": [
+       "s_submit"
+      ]
+     },
+     {
+      "id": "j_fix",
+      "label": "Add missing details",
+      "touchpoint": "Fix the form page",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "A few things are missing"
+       },
+       {
+        "type": "text",
+        "label": "The fields below need an answer"
+       },
+       {
+        "type": "input",
+        "label": "Missing field"
+       },
+       {
+        "type": "button",
+        "label": "Send again"
+       }
+      ],
+      "goal": "Fix it without starting again",
+      "pain": "Unclear what is missing",
+      "feeling": "bad",
+      "triggers": [
+       "s_fix"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "g_wait",
+    "name": "Wait",
+    "steps": [
+     {
+      "id": "j_wait",
+      "label": "Wait for the answer",
+      "touchpoint": "Status page",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "Your application"
+       },
+       {
+        "type": "text",
+        "label": "Status: in review"
+       },
+       {
+        "type": "link",
+        "label": "Contact us"
+       }
+      ],
+      "goal": "Know where it stands",
+      "pain": "No news for days",
+      "feeling": "bad",
+      "unknown": "Do we email the customer at every status change?"
+     }
+    ]
+   },
+   {
+    "id": "g_start",
+    "name": "Start",
+    "steps": [
+     {
+      "id": "j_welcome",
+      "label": "Read the welcome message",
+      "touchpoint": "Welcome email",
+      "wireframe": [
+       {
+        "type": "heading",
+        "label": "Welcome"
+       },
+       {
+        "type": "text",
+        "label": "Your account number is below"
+       },
+       {
+        "type": "image",
+        "label": "Bank card picture"
+       },
+       {
+        "type": "button",
+        "label": "Open the app"
+       }
+      ],
+      "goal": "Start using the account",
+      "pain": "None noted",
+      "feeling": "good"
+     }
+    ]
+   }
+  ]
+ },
+ "states": {
+  "record": "application",
+  "statuses": [
+   {
+    "id": "st_draft",
+    "name": "Draft",
+    "initial": true
+   },
+   {
+    "id": "st_sent",
+    "name": "Sent"
+   },
+   {
+    "id": "st_missing",
+    "name": "Needs details"
+   },
+   {
+    "id": "st_review",
+    "name": "In review"
+   },
+   {
+    "id": "st_approved",
+    "name": "Approved"
+   },
+   {
+    "id": "st_open",
+    "name": "Account open",
+    "final": true
+   },
+   {
+    "id": "st_declined",
+    "name": "Declined",
+    "final": true,
+    "unknown": "May a declined customer apply again at once?"
+   }
+  ],
+  "moves": [
+   {
+    "from": "st_draft",
+    "to": "st_sent",
+    "label": "Customer sends",
+    "by": "Customer"
+   },
+   {
+    "from": "st_sent",
+    "to": "st_missing",
+    "label": "Form incomplete",
+    "by": "Bank system"
+   },
+   {
+    "from": "st_missing",
+    "to": "st_sent",
+    "label": "Details added",
+    "by": "Customer"
+   },
+   {
+    "from": "st_sent",
+    "to": "st_review",
+    "label": "Identity checked",
+    "by": "Identity service"
+   },
+   {
+    "from": "st_review",
+    "to": "st_approved",
+    "label": "Risk acceptable",
+    "by": "Bank staff"
+   },
+   {
+    "from": "st_review",
+    "to": "st_declined",
+    "label": "Risk too high",
+    "by": "Bank staff"
+   },
+   {
+    "from": "st_approved",
+    "to": "st_open",
+    "label": "Account opened",
+    "by": "Bank system"
+   }
+  ]
+ }
+}

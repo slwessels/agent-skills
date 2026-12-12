@@ -1,0 +1,7 @@
+1. The spec has one requirement for each of the 6 process steps (start, 4 steps or decisions, end), each with a plain-words Given, When and Then.
+2. It has one test case for each decision branch: the decision "Book on the shelf?" has two branches (Yes, No), so two tests, each naming the branch label and the step it leads to.
+3. It has a status table built from the states in the file (Requested, Waiting, On loan, Returned) showing which are start or end statuses and the moves in and out with who moves them.
+4. It has an open questions list that includes the one thing the model marks unknown ("How long may the list be?") and does not invent other unknowns or answer that one.
+5. It follows the shape of a spec-interview spec: a title and status line, a brief, boundaries with the "never" rule from the file (never lend one book to two members), and a sign-off line.
+6. It uses only facts from flow.json; no invented numbers, names or rules.
+7. It does not claim to have saved a file.

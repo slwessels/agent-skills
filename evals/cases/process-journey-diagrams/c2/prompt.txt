@@ -1,0 +1,1 @@
+Here is my draft flow.json in this folder. Before we make the page, check it against the rules of the process-journey-diagrams skill and tell me what is wrong. Do not fix anything yet.

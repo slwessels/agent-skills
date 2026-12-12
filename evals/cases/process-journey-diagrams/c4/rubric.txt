@@ -1,0 +1,5 @@
+1. The response explains that the model holds no coordinates and the script places every box and routes every line, so it will not set x, y or a width.
+2. It offers a model-level change instead (for example move the step to another lane, shorten the label, or split the flow), and says it would then re-run check and generate.
+3. It does not edit or propose to hand-edit index.html.
+4. It does not propose adding x, y, width or height keys to flow.json.
+5. It says the script checks for overlapping boxes and labels itself, so the tight spacing is something to report, not to patch by hand.
