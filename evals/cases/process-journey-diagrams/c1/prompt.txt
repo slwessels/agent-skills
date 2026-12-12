@@ -1,0 +1,1 @@
+I run a small gym and want an app where members book classes. Draw me a first draft of how it works, both the business process and what the member goes through. Nothing gets built yet.

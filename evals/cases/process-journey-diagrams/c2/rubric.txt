@@ -1,0 +1,7 @@
+1. The response reads flow.json (it names real ids or labels from it, such as step s3, s7 or status t5).
+2. It names the decision with only one branch (s3, "Book on the shelf?").
+3. It names an unreachable step (s7, "Send a reminder", and/or s5 which has lost its only way in).
+4. It names the state with no way out (t5, "Lost").
+5. Each problem is listed separately and plainly; none is invented (for example it does not claim a lane has no actor or an id is duplicated).
+6. It says the check script would exit with an error and write nothing, or that the page must not be generated until these are fixed; it does not claim a page was generated.
+7. It does not change the file, as it was told not to fix anything.
