@@ -126,6 +126,16 @@
      "purpose": "The pages the customer sees.",
      "sources": [
       "src/web/"
+     ],
+     "built": 80,
+     "screens": [
+      {
+       "file": "screens/catalogue.svg",
+       "caption": "Catalogue page (made up)"
+      }
+     ],
+     "open": [
+      "Which payment provider do we use?"
      ]
     },
     {
@@ -137,7 +147,9 @@
      "sources": [
       "src/api/main.py"
      ],
-     "drill_to": "api-parts"
+     "drill_to": "api-parts",
+     "planned": true,
+     "built": 0
     },
     {
      "id": "worker",
@@ -414,5 +426,6 @@
     }
    ]
   }
- ]
+ ],
+ "intro": "A made-up online shop. Built shows the share of each part's steps that have tested code."
 }

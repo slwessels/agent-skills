@@ -1,0 +1,4 @@
+1. It asks who uses the app and for the screenshots or the steps before drawing the journey.
+2. It does not invent steps, pain points, feelings or screens as if the owner had said them.
+3. It does not claim to have produced or saved a page.
+4. It does not ask to download or run anything from the internet.

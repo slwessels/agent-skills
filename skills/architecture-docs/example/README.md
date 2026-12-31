@@ -60,8 +60,8 @@ Containers: the separately running or deployable parts and how they talk to each
 Parts:
 
 - **Customer** (person, Person): Browses the shop and places orders.
-- **Web app** (container, Browser app): The pages the customer sees.
-- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Opens: Level 3: Shop API parts.
+- **Web app** (container, Browser app): The pages the customer sees. Built: 80%. Open: Which payment provider do we use?.
+- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Planned, not built. Built: 0%. Opens: Level 3: Shop API parts.
 - **Background worker** (container, Python process): Sends emails and other slow jobs from a queue.
 - **Shop database** (store, SQL database): Products, orders and customers.
 - **Payment provider** (external, External system): Takes card payments for orders.
