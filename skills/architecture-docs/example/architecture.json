@@ -126,6 +126,16 @@
      "purpose": "The pages the customer sees.",
      "sources": [
       "src/web/"
+     ],
+     "built": 80,
+     "screens": [
+      {
+       "file": "screens/catalogue.svg",
+       "caption": "Catalogue page (made up)"
+      }
+     ],
+     "open": [
+      "Which payment provider do we use?"
      ]
     },
     {
@@ -137,7 +147,8 @@
      "sources": [
       "src/api/main.py"
      ],
-     "drill_to": "api-parts"
+     "drill_to": "api-parts",
+     "built": 60
     },
     {
      "id": "worker",
@@ -178,6 +189,18 @@
      "sources": [
       "src/worker/mailer.py"
      ]
+    },
+    {
+     "id": "search",
+     "kind": "container",
+     "name": "Search service",
+     "type": "Planned service",
+     "purpose": "Will let buyers search the catalogue.",
+     "sources": [
+      "docs/plans/search.md"
+     ],
+     "planned": true,
+     "built": 0
     }
    ],
    "edges": [
@@ -215,6 +238,11 @@
      "from": "worker",
      "to": "mail",
      "label": "sends emails"
+    },
+    {
+     "from": "web",
+     "to": "search",
+     "label": "will search"
     }
    ]
   },
@@ -414,5 +442,6 @@
     }
    ]
   }
- ]
+ ],
+ "intro": "A made-up online shop. Built shows the share of each part's steps that have tested code."
 }

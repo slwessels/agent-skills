@@ -1,0 +1,10 @@
+capability-map and journey-map: trial runs, 2026-12-31. NOT the full procedure in evals/README.md.
+
+evals/inside.sh could not run: the command line tool was not signed in where the runs were made.
+Instead, each case ran once, with the skill only, in a fresh read-only subagent on one large model.
+Not run: the "without the skill" condition and the small model. The author of the change graded the replies.
+
+capability-map c1: 4 of 4 rubric items pass
+capability-map c2: 2 of 2 rubric items pass
+journey-map c1: 4 of 4 rubric items pass
+journey-map c2: 2 of 2 rubric items pass

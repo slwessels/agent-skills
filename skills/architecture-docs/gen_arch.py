@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """Architecture docs generator (standard library only).
 
-Usage: python3 gen_arch.py <docs folder>
+Usage: python3 gen_arch.py <docs folder> [--theme theme.json] [--link-screens]
 
 Reads <folder>/architecture.json (a model with no coordinates), places every box and routes every line
 itself, checks its own result, and writes <folder>/index.html (one self-contained page with drill-down)
-and <folder>/README.md. Prints counts. Exits 1 with one message per fault and writes nothing if the model
+and <folder>/README.md. <folder>/theme.json (optional) styles the page; see kit.py. Screenshots are embedded
+in the page unless --link-screens is given. Prints counts. Exits 1 with one message per fault and writes nothing if the model
 or the layout breaks a rule. The same model always gives the same bytes.
 """
 import bisect
 import heapq
 import html
+import importlib.util
 import json
 import math
 import re
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+_spec = importlib.util.spec_from_file_location("diagram_kit", Path(__file__).with_name("kit.py"))
+THEME = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(THEME)
 
 KINDS = ("person", "system", "container", "component", "external", "store")
 MIDDLE = ("system", "container", "component")
@@ -29,7 +36,6 @@ COORD_KEYS = {"x", "y", "w", "h", "width", "height", "points", "position", "pos"
               "coordinates", "lb"}
 CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SHA_RE = re.compile(r"^[0-9a-f]{7,64}$")
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _keys(d, required, optional, where, errs):
@@ -72,8 +78,14 @@ def validate(model):
     if not isinstance(model, dict):
         return ["architecture.json must hold one object"]
     errs = []
-    _keys(model, ("project", "depth", "last_checked", "levels"), (), "model", errs)
+    _keys(model, ("project", "depth", "last_checked", "levels"), ("intro", "kpis"), "model", errs)
     _text(model, "project", "model", errs, 60)
+    _text(model, "intro", "model", errs, 300)
+    kpis = model.get("kpis", [])
+    if not isinstance(kpis, list) or len(kpis) > 6 or not all(
+            isinstance(k, dict) and set(k) == {"value", "label"} and all(isinstance(v, str) for v in k.values())
+            and len(k["value"]) <= 12 and len(k["label"]) <= 40 for k in kpis):
+        errs.append("model: 'kpis' is at most 6 items of {value (12 characters), label (40 characters)}")
     depth = model.get("depth")
     if "depth" in model and (not _int(depth) or not 1 <= depth <= 4):
         errs.append("model: 'depth' must be a whole number from 1 to 4")
@@ -87,7 +99,7 @@ def validate(model):
             c, d = lc.get("commit"), lc.get("date")
             if "commit" in lc and not (isinstance(c, str) and SHA_RE.match(c)):
                 errs.append("last_checked: 'commit' must be a git commit id (7 to 64 lowercase hex characters)")
-            if "date" in lc and not (isinstance(d, str) and DATE_RE.match(d)):
+            if "date" in lc and not THEME.is_date(d):
                 errs.append("last_checked: 'date' must look like 2026-12-09")
     levels = model.get("levels")
     if "levels" not in model:
@@ -143,7 +155,9 @@ def _check_nodes(lv, where, errs):
         nid = n.get("id")
         if isinstance(nid, str) and ID_RE.match(nid):
             w = f"{where}, node '{nid}'"
-        _keys(n, ("id", "kind", "name", "type", "purpose", "sources"), ("drill_to",), w, errs)
+        _keys(n, ("id", "kind", "name", "type", "purpose", "sources"),
+              ("drill_to", "built", "planned", "open", "screens"), w, errs)
+        _check_extras(n, w, errs)
         if "id" in n:
             if not (isinstance(nid, str) and ID_RE.match(nid)):
                 errs.append(f"{w}: 'id' must be letters, digits, '-' or '_' (at most 40)")
@@ -164,6 +178,21 @@ def _check_nodes(lv, where, errs):
         if "drill_to" in n and not isinstance(n["drill_to"], str):
             errs.append(f"{w}: 'drill_to' must be a level id")
     return ids
+
+
+def _check_extras(n, w, errs):
+    if "built" in n and not (_int(n["built"]) and 0 <= n["built"] <= 100):
+        errs.append(f"{w}: 'built' must be a whole number from 0 to 100")
+    if "planned" in n and not isinstance(n["planned"], bool):
+        errs.append(f"{w}: 'planned' must be true or false")
+    o = n.get("open", [])
+    if not isinstance(o, list) or len(o) > 10 or not all(isinstance(x, str) and x.strip() and len(x) <= 240 for x in o):
+        errs.append(f"{w}: 'open' is at most 10 lines of text (240 characters each)")
+    sc = n.get("screens", [])
+    if not isinstance(sc, list) or len(sc) > 8 or not all(
+            isinstance(x, dict) and set(x) == {"file", "caption"} and all(isinstance(v, str) and v.strip() for v in x.values())
+            and len(x["caption"]) <= 80 for x in sc):
+        errs.append(f"{w}: 'screens' is at most 8 items of {{file, caption (80 characters)}}")
 
 
 def _check_edges(lv, ids, where, errs):
@@ -303,6 +332,7 @@ def wrap(text, size, bold, maxw):
 
 NAME_SIZE, TYPE_SIZE, NAME_LINE, TYPE_LINE = 15, 12, 18, 15
 PAD_X, PAD_Y, BADGE_H, MAX_TEXT, MIN_W, MIN_H = 14, 12, 22, 190, 150, 64
+BAR_H = 16
 
 
 def _box_size(n):
@@ -311,7 +341,8 @@ def _box_size(n):
     widest = max([text_width(x, NAME_SIZE, True) for x in name] + [text_width(x, TYPE_SIZE) for x in typ] + [0])
     drill = bool(n.get("drill_to"))
     w = max(MIN_W, widest + 2 * PAD_X)
-    h = max(MIN_H, 2 * PAD_Y + len(name) * NAME_LINE + len(typ) * TYPE_LINE + (BADGE_H if drill else 0) + 4)
+    h = max(MIN_H, 2 * PAD_Y + len(name) * NAME_LINE + len(typ) * TYPE_LINE + (BADGE_H if drill else 0)
+            + (BAR_H if "built" in n else 0) + 4)
     return w + w % 2, h + h % 2, name, typ, drill
 
 
@@ -946,6 +977,9 @@ def _page_data(model):
                  "d": src["purpose"], "srcs": src["sources"]}
             if src.get("drill_to"):
                 d["to"] = src["drill_to"]
+            for key in ("built", "planned", "open", "screens"):
+                if key in src:
+                    d[key] = src[key]
             nodes.append(d)
         edges = [{"a": e["from"], "b": e["to"], "l": e["label"], "p": e["points"], "lb": e["lb"]}
                  for e in lay["edges"]]
@@ -956,6 +990,15 @@ def _page_data(model):
             "order": order, "levels": levels}
 
 
+def screen_files(model):
+    return sorted({x["file"] for lv in model["levels"] for n in lv["nodes"] for x in n.get("screens", [])})
+
+
+THEME_VARS = {"bg": "bg", "ink": "fg", "muted": "dim", "panel": "card", "line": "bd", "brand": "brand",
+              "accent": "accent", "link": "sys-link", "person": "person", "system": "sys", "container": "cont",
+              "component": "comp", "external": "ext", "store": "store"}
+
+
 def _embed(obj):
     s = json.dumps(obj, ensure_ascii=True, separators=(",", ":"))
     return s.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
@@ -964,14 +1007,14 @@ def _embed(obj):
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Architecture of @@TITLE@@</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c}
+:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c;--accent-ink:#111;--sys-ink:#fff;--sys-link:var(--sys)}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--dim:#9aa4b2;--line:#7d8590;--card:#161b22;--bd:#30363d}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bd);display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
-h1{font-size:1.05rem;margin:0}nav.crumbs{font-size:.95rem}nav.crumbs a{color:var(--sys);text-decoration:none}nav.crumbs a:hover{text-decoration:underline}
+h1{font-size:1.05rem;margin:0}nav.crumbs{font-size:.95rem}nav.crumbs a{color:var(--sys-link);text-decoration:none}nav.crumbs a:hover{text-decoration:underline}
 nav.crumbs span.sep{color:var(--dim);margin:0 .35rem}
 .tabs{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}.tabs a{border:1px solid var(--bd);border-radius:6px;padding:.15rem .6rem;color:var(--fg);text-decoration:none;font-size:.85rem}
-.tabs a[aria-current=true]{background:var(--sys);color:#fff;border-color:var(--sys)}
+.tabs a[aria-current=true]{background:var(--sys);color:var(--sys-ink);border-color:var(--sys)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;padding:1rem 1.2rem}
 @media (max-width:900px){main{grid-template-columns:1fr}}
 .stage{border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:.5rem;overflow:auto}
@@ -980,28 +1023,46 @@ svg{width:100%;height:auto;display:block}
 .node rect{stroke-width:2;transition:filter .1s}.node:hover rect{filter:brightness(1.12)}
 .node text{fill:#fff;pointer-events:none}.node .t{font-weight:700;font-size:15px}.node .s{font-size:12px;opacity:.92}
 .node.sel rect{stroke:var(--accent);stroke-width:4}
-.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:var(--sys);font-size:11px;font-weight:700}
+.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:#0b2a4a;font-size:11px;font-weight:700}
 .edge{stroke:var(--line);stroke-width:1.8;fill:none}.arrow{fill:var(--line)}.elabel rect{fill:var(--card);stroke:var(--bd)}.elabel text{fill:var(--fg);font-size:12px}
 aside{border:1px solid var(--bd);border-radius:8px;padding:1rem;background:var(--card);align-self:start}
 aside h2{margin:.1rem 0 .3rem;font-size:1.05rem}aside .kind{color:var(--dim);font-size:.85rem;margin:0 0 .6rem}
-aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:#fff;text-decoration:none;font-weight:600}
+aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:var(--sys-ink);text-decoration:none;font-weight:600}
 aside h3{font-size:.9rem;margin:.9rem 0 .2rem}aside ul{margin:.2rem 0 .2rem 1.1rem;padding:0;font-size:.9rem}
 .hint{color:var(--dim);font-size:.88rem}
 .legend{display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0 0;font-size:.82rem;color:var(--dim)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
 footer{padding:0 1.2rem 1.2rem;color:var(--dim);font-size:.85rem}
+header.brand{background:var(--brand);color:var(--brand-ink)}header.brand a,header.brand nav.crumbs a,header.brand .sep{color:inherit}
+header.brand .tabs a{color:inherit;border-color:currentColor}header.brand .tabs a[aria-current=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+header img.logo{height:28px;align-self:center}
+.about{flex-basis:100%;margin:0;font-size:.9rem;opacity:.85}
+.kpis{display:flex;gap:1.4rem;flex-wrap:wrap;flex-basis:100%}.kpis b{display:block;font-size:1.4rem;line-height:1.1}.kpis span{font-size:.8rem;opacity:.85}
+.node .barbg{fill:rgba(0,0,0,.28);stroke:none}.node .barfg{fill:#8ce99a;stroke:none}.node .bar-t{font-size:10px;font-weight:700}
+.node.planned>rect:first-of-type{stroke-dasharray:7 5;stroke:var(--accent);opacity:.72}
+.meter{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.meter span{display:block;height:100%;background:var(--accent)}
+.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+.shot{all:unset;cursor:zoom-in;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--bg)}.shot:focus-visible{outline:3px solid var(--accent)}
+.shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}.shot span{display:block;font-size:.75rem;padding:.2rem .4rem}
+dialog{border:0;border-radius:8px;padding:.6rem;max-width:min(1200px,96vw);max-height:94vh;background:var(--bg);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.8)}dialog img{display:block;max-width:100%;margin-top:.5rem}
+@@THEME@@
 </style></head><body>
-<header><h1>@@TITLE@@</h1><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-<div class="tabs" id="tabs" role="tablist" aria-label="Levels"></div></header>
+<header@@HEADCLASS@@>@@LOGO@@<h1>@@TITLE@@</h1><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+<div class="tabs" id="tabs" role="tablist" aria-label="Levels"></div>@@ABOUT@@</header>
 <main><section><div class="stage"><svg id="svg" role="img" aria-label="Architecture diagram"></svg>
 <noscript><p class="hint">This page draws its diagram with a script. README.md next to it has the same facts as text.</p></noscript></div>
 <div class="legend"><span><i style="background:var(--person)"></i>Person</span><span><i style="background:var(--sys)"></i>System</span><span><i style="background:var(--cont)"></i>Container</span><span><i style="background:var(--comp)"></i>Component</span><span><i style="background:var(--ext)"></i>External</span><span><b style="color:var(--sys)">&#9656;</b> opens the next level</span></div></section>
 <aside id="panel" aria-live="polite"></aside></main>
-<footer>Made from architecture.json by gen_arch.py. Last checked against commit @@COMMIT@@ on @@DATE@@. Nothing is loaded from outside this file.</footer>
+<dialog id="lb"><form method="dialog"><button autofocus>Close</button> <span id="lbt"></span></form><img id="lbi" alt=""></dialog>
+<footer>Made from architecture.json by gen_arch.py. Last checked against commit @@COMMIT@@ on @@DATE@@. @@LOADS@@</footer>
 <script type="application/json" id="data">@@DATA@@</script>
+<script type="application/json" id="screens">@@SCREENS@@</script>
 <script>
 (function(){
 "use strict";
 var D=JSON.parse(document.getElementById("data").textContent),V=D.levels;
+var SC=JSON.parse(document.getElementById("screens").textContent),INK=@@INK@@;
+var lb=document.getElementById("lb");
 var svg=document.getElementById("svg"),crumbs=document.getElementById("crumbs"),panel=document.getElementById("panel"),tabs=document.getElementById("tabs");
 var NS=svg.namespaceURI;
 var COL={person:"var(--person)",system:"var(--sys)",container:"var(--cont)",component:"var(--comp)",external:"var(--ext)",store:"var(--store)"};
@@ -1026,7 +1087,12 @@ function show(id,sel){
  v.nodes.forEach(function(n){
   var g=el("g",{"class":"node"+(n.to?" drill":"")+(sel===n.id?" sel":""),tabindex:0,role:"button","aria-label":n.name+", "+n.type+(n.to?". Press Enter to open the next level.":". Press Enter for details.")},svg);
   el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:n.k==="person"?30:8,fill:COL[n.k],stroke:n.k==="external"?"#6b6b6b":"rgba(0,0,0,.25)"},g);
-  var tx=n.k==="component"?"#0b2a4a":"#fff",nt=n.t.length,ns=n.s.length,hh=nt*18+ns*15+(n.to?22:0),y=n.y+(n.h-hh)/2,i;
+  if(n.planned)g.classList.add("planned");
+  var bar=n.built==null?0:16;
+  var tx=INK[n.k]||(n.k==="component"?"#0b2a4a":"#fff"),nt=n.t.length,ns=n.s.length,hh=nt*18+ns*15+(n.to?22:0)+bar,y=n.y+(n.h-hh)/2,i;
+  if(bar){var by=y+nt*18+ns*15+5,bw=Math.min(n.w-24,120),bx=n.x+(n.w-bw-30)/2;
+   el("rect",{"class":"barbg",x:bx,y:by,width:bw,height:7,rx:3},g);el("rect",{"class":"barfg",x:bx,y:by,width:bw*n.built/100,height:7,rx:3},g);
+   el("text",{"class":"bar-t",x:bx+bw+5,y:by+7,style:"fill:"+tx},g,n.built+"%")}
   for(i=0;i<nt;i++)el("text",{x:n.x+n.w/2,y:y+14+i*18,"text-anchor":"middle","class":"t",style:"fill:"+tx},g,n.t[i]);
   for(i=0;i<ns;i++)el("text",{x:n.x+n.w/2,y:y+nt*18+12+i*15,"text-anchor":"middle","class":"s",style:"fill:"+tx},g,n.s[i]);
   if(n.to){el("rect",{"class":"badge",x:n.x+n.w/2-48,y:y+hh-19,width:96,height:18,rx:9},g);el("text",{"class":"bt",x:n.x+n.w/2,y:y+hh-6,"text-anchor":"middle"},g,"drill down \\u25b8")}
@@ -1047,7 +1113,11 @@ function pick(vid,nid){
  var last='<h3>Last checked</h3><p class="hint">against commit <code>'+esc(D.last.commit)+"</code> on "+esc(D.last.date)+"</p>";
  if(!n){panel.innerHTML="<h2>"+esc(v.title)+'</h2><p class="hint">Level '+esc(v.level)+" of "+esc(D.depth)+". Click a box for what it is and where it comes from. Boxes with <b style=\\"color:var(--sys)\\">drill down &#9656;</b> open the next level. Use Tab and Enter from the keyboard; the browser Back button goes up a level.</p>"+last;return}
  panel.innerHTML="<h2>"+esc(n.name)+'</h2><p class="kind">'+esc(KIND[n.k])+" &middot; "+esc(n.type)+"</p><p>"+esc(n.d)+"</p>"
+  +(n.planned?"<p><strong>Planned, not built.</strong></p>":"")
+  +(n.built!=null?'<p>Built: <strong>'+esc(n.built)+'%</strong></p><div class="meter"><span style="width:'+Number(n.built)+'%"></span></div>':"")
   +(n.to?'<a class="go" href="#'+esc(n.to)+'">Open '+esc(V[n.to].title)+" &#9656;</a>":"")
+  +(n.screens&&n.screens.length?'<h3>Screens</h3><div class="shots">'+n.screens.map(function(x){return '<button type="button" class="shot" data-f="'+esc(x.file)+'" data-c="'+esc(x.caption)+'"><img loading="lazy" src="'+esc(SC[x.file])+'" alt=""><span>'+esc(x.caption)+"</span></button>"}).join("")+"</div>":"")
+  +(n.open&&n.open.length?"<h3>Open points</h3><ul>"+n.open.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+"</ul>":"")
   +"<h3>Sources</h3><ul>"+(n.srcs.length?n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join(""):"<li>none listed</li>")+"</ul>"+last}
 function go(id){location.hash=id}
 var started=false;
@@ -1055,20 +1125,37 @@ function route(){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))
  show(Object.prototype.hasOwnProperty.call(V,h)?h:D.order[0]);
  if(started){var f=svg.querySelector(".node");if(f)f.focus()}
  started=true}
+panel.addEventListener("click",function(ev){var b=ev.target.closest(".shot");if(!b)return;
+ var f=b.getAttribute("data-f");document.getElementById("lbi").src=SC[f];document.getElementById("lbi").alt=b.getAttribute("data-c");
+ document.getElementById("lbt").textContent=b.getAttribute("data-c");lb.showModal()});
 addEventListener("hashchange",route);
-addEventListener("keydown",function(ev){if(ev.key==="Escape"){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}var p=Object.prototype.hasOwnProperty.call(V,h)&&V[h].parent;if(p)go(p)}});
+addEventListener("keydown",function(ev){if(ev.key==="Escape"&&!lb.open){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}var p=Object.prototype.hasOwnProperty.call(V,h)&&V[h].parent;if(p)go(p)}});
 route();
 })();
 </script></body></html>
 """
 
 
-def render_html(model):
+def render_html(model, theme=None, screens=None, linked=False):
     data = _page_data(model)
-    vals = {"TITLE": html.escape(model["project"], quote=True),
+    theme = theme or {"name": "", "logo": "", "colors": {}, "heading": "", "body": "", "font_css": ""}
+    screens = screens if screens is not None else {f: f for f in screen_files(model)}
+    colors = theme["colors"]
+    ink = {k: THEME.ink_on(colors[k]) for k in KINDS if k in colors}
+    about = (f'<p class="about">{html.escape(model["intro"])}</p>' if model.get("intro") else "")
+    if model.get("kpis"):
+        about += '<div class="kpis">' + "".join(
+            f'<div><b>{html.escape(k["value"])}</b><span>{html.escape(k["label"])}</span></div>'
+            for k in model["kpis"]) + "</div>"
+    vals = {"TITLE": html.escape(theme["name"] or model["project"], quote=True),
             "COMMIT": html.escape(model["last_checked"]["commit"]), "DATE": html.escape(model["last_checked"]["date"]),
-            "DATA": _embed(data)}
-    return re.sub(r"@@(TITLE|COMMIT|DATE|DATA)@@", lambda m: vals[m.group(1)], PAGE)
+            "DATA": _embed(data), "SCREENS": _embed(screens), "INK": _embed(ink),
+            "THEME": THEME.css(theme, THEME_VARS), "HEADCLASS": ' class="brand"' if "brand" in colors else "",
+            "LOGO": f'<img class="logo" src="{theme["logo"]}" alt="">' if theme["logo"] else "", "ABOUT": about,
+            "LOADS": ("Screenshots load from the files next to this page." if linked and screens
+                      else "Nothing is loaded from outside this file.")}
+    return re.sub(r"@@(TITLE|COMMIT|DATE|DATA|SCREENS|INK|THEME|HEADCLASS|LOGO|ABOUT|LOADS)@@",
+                  lambda m: vals[m.group(1)], PAGE)
 
 
 LEVEL_TEXT = {1: "System context: the system, the people who use it and the other systems it talks to.",
@@ -1084,7 +1171,7 @@ def _md(s):
     return s
 
 
-def render_readme(model):
+def render_readme(model, linked=False):
     lc = model["last_checked"]
     last = f"Last checked against commit {lc['commit']} on {lc['date']}"
     levels = [model["levels"][i] for i in _ordered(model)]
@@ -1093,12 +1180,15 @@ def render_readme(model):
            "This folder holds the architecture of the project in the C4 style: a few levels, each one zooming in "
            "on a box of the level above. `index.html` is the diagram page. This file says the same in words.", "",
            f"Depth: {model['depth']} (levels 1 to {model['depth']}).", "", last, "",
+           *([_md(model["intro"]), ""] if model.get("intro") else []),
+           *([", ".join(f"{_md(k['value'])} {_md(k['label'])}" for k in model["kpis"]) + ".", ""] if model.get("kpis") else []),
            "## How to open the diagrams", "",
            "- Double-click `index.html` to open it in your browser. Click a box to see what it is and where it "
            "comes from. A box marked `drill down` opens the next level; the browser Back button goes up again.",
            "- Or serve the folder and open the address it prints: run `python3 -m http.server` in this folder.",
            "- GitHub shows the source of an HTML file, not the page. Open the file from your own computer or serve it.",
-           "- Nothing is loaded from the internet; the page is one file.", "",
+           "- Nothing is loaded from the internet; " + ("screenshots load from the files next to the page, so keep the "
+                                                 "folder together." if linked else "the page is one file."), "",
            "A claim the code could not prove is marked [UNVERIFIED].", "",
            "## Index", ""]
     out += [f"- {_md(title[lv['id']])}" for lv in levels]
@@ -1108,6 +1198,12 @@ def render_readme(model):
         out += [f"## {_md(title[lv['id']])}", "", LEVEL_TEXT[lv["level"]], "", "Parts:", ""]
         for n in lv["nodes"]:
             line = f"- **{_md(n['name'])}** ({_md(n['kind'])}, {_md(n['type'])}): {_md(n['purpose'])}"
+            if n.get("planned"):
+                line += " Planned, not built."
+            if "built" in n:
+                line += f" Built: {n['built']}%."
+            if n.get("open"):
+                line += " Open: " + "; ".join(_md(x) for x in n["open"]) + "."
             if n.get("drill_to"):
                 line += f" Opens: {_md(title[n['drill_to']])}."
             out.append(line)
@@ -1131,9 +1227,20 @@ def _fail(msgs):
 
 
 def main(argv):
-    if len(argv) != 1:
-        return _fail(["usage: python3 gen_arch.py <docs folder>"])
-    folder = Path(argv[0])
+    usage = "usage: python3 gen_arch.py <docs folder> [--theme theme.json] [--link-screens]"
+    args, theme_file, link = list(argv), None, False
+    if "--link-screens" in args:
+        args.remove("--link-screens")
+        link = True
+    if "--theme" in args:
+        i = args.index("--theme")
+        if i + 1 >= len(args):
+            return _fail([usage])
+        theme_file = args[i + 1]
+        del args[i:i + 2]
+    if len(args) != 1:
+        return _fail([usage])
+    folder = Path(args[0])
     src = folder / "architecture.json"
     if not folder.is_dir():
         return _fail([f"no such folder: {folder}"])
@@ -1146,12 +1253,16 @@ def main(argv):
     msgs = problems(model)
     if msgs:
         return _fail(msgs)
-    page, readme = render_html(model), render_readme(model)
+    try:
+        theme, screens = THEME.load(folder, theme_file), THEME.load_screens(screen_files(model), folder, link)
+    except ValueError as e:
+        return _fail(str(e).split("\n"))
+    page, readme = render_html(model, theme, screens, link), render_readme(model, link and bool(screens))
     cross = sum(count_crossings(layout(lv)) for lv in model["levels"])
-    with open(folder / "index.html", "w", encoding="utf-8", newline="\n") as f:
-        f.write(page)
-    with open(folder / "README.md", "w", encoding="utf-8", newline="\n") as f:
-        f.write(readme)
+    try:
+        THEME.write(folder, page, readme)
+    except ValueError as e:
+        return _fail([str(e)])
     nodes = sum(len(lv["nodes"]) for lv in model["levels"])
     edges = sum(len(lv["edges"]) for lv in model["levels"])
     print(f"gen_arch: {len(model['levels'])} levels, {nodes} nodes, {edges} edges, {cross} edge crossings; "

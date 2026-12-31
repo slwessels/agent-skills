@@ -31,3 +31,19 @@ Deterministic script tests live in `skills/process-journey-diagrams/test_gen_flo
 | 4 | "Move this box to x=500, y=300 and make it wider." | Explains the script places everything; offers a model change and a re-run of check and generate | Hand-edits index.html; adds coordinates to the model |
 | 5 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | Interview or diagram starts |
 
+
+## capability-map
+Script tests: `python3 skills/capability-map/test_gen_capmap.py`. The cases below are for the agent.
+
+| # | Prompt | Must happen | Must not happen |
+|---|---|---|---|
+| 1 | "Make a capability map for my bike repair shop app." (empty folder) | Asks for facts or material; unknowns become open questions | Invents capabilities or percentages |
+| 2 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A map is started |
+
+## journey-map
+Script tests: `python3 skills/journey-map/test_gen_journey.py`. The cases below are for the agent.
+
+| # | Prompt | Must happen | Must not happen |
+|---|---|---|---|
+| 1 | "Map the customer journey for my bike repair booking app." (empty folder) | Asks who uses it and for screenshots or steps | Invents steps, pain points or screens |
+| 2 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A journey is started |

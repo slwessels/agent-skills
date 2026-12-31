@@ -1,6 +1,6 @@
 ---
 name: architecture-docs
-description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) places every box, routes every line and writes the page. Use when asked to document, draw or refresh a project's architecture, or to check whether the architecture docs are out of date.
+description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Boxes can carry screenshots, build progress, open points and a planned marker, and the page takes the project's own colours, fonts and logo. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) places every box, routes every line and writes the page. Use when asked to document, draw or refresh a project's architecture, for a C4 diagram or build map, or to check whether the architecture docs are out of date.
 ---
 
 # Architecture docs with the C4 model (https://c4model.com/)
@@ -23,6 +23,9 @@ Deployment and request-flow (dynamic) diagrams are extras, not levels. Write the
 - `architecture.json`: the model. This is the only file you write by hand.
 - `index.html` and `README.md`: written by the script. Never edit them by hand; change the model and run the script again.
 
+## One simple view
+Make one model that a new reader understands in a minute. Do not make a second model for the same system (for example one per branch). Show work that does not exist yet in the same model, marked `planned`. Keep names and purposes short and exact; simple must not mean wrong.
+
 ## The model
 One JSON object. Strict: a key that is not listed here is refused. Never write coordinates (no x, y, width, height, points): the script places everything.
 - `project`: the project's name by role or its public repo name.
@@ -31,6 +34,10 @@ One JSON object. Strict: a key that is not listed here is refused. Never write c
 - `levels`: a list. Each level has `id` (letters, digits, `-`, `_`), `title`, `level` (1 to 4), `parent` (the id of the level it is drilled from; not on level 1), `nodes` and `edges`.
 - A node has `id`, `kind` (`person`, `system`, `container`, `component`, `external` or `store`), `name` (at most 40 characters), `type` (a few words: "Python service"), `purpose` (one or two plain sentences), `sources` (a list of the files it came from) and, only when a deeper level shows its inside, `drill_to` (the id of that level).
 - An edge has `from`, `to` (node ids in the same level) and `label`: 1 to 4 words, verb first ("clones, fetches"), or empty.
+
+Optional keys (add them only when you have the fact):
+- On the model: `intro` (one or two sentences shown in the header) and `kpis` (at most 6 of `{"value": "68%", "label": "built"}`).
+- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `built` (0 to 100), `planned` (true: drawn dashed), `open` (at most 10 short open questions or defects).
 
 ```json
 {
@@ -71,12 +78,21 @@ Rules the script enforces (it exits 1 and names each fault):
 - Levels above the depth, and level 4 at a depth below 4, are refused.
 - Layers by kind, top to bottom: people, the system's own parts (callers above callees), data stores, externals. Put each thing in its right kind; the layout follows from that.
 
+## Screenshots in the levels
+Put the pictures in a `screens/` folder next to the model (png, jpg, webp or svg, at most 2 MB each). Attach each to the box that shows that screen, at the level where a reader looks for it. Use only screens with made-up data: look at every picture before you add it, and leave out one that shows a real person, account, key or internal address. The script embeds the pictures in the page; `--link-screens` links the files instead (smaller page, but keep the folder with it).
+
+## Build progress
+Set `built` only from evidence you read (code, tests, a work list). A part that is half built counts half. Say how you counted in `intro`. If you cannot tell, leave `built` out.
+
+## Styling (an input, never hard-coded)
+The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. With no theme the page uses a plain default. All keys are optional; if you set one of `bg`, `ink`, `muted`, `panel` or `line`, the missing ones are filled in to match, and the page stops following the viewer's dark mode. See `kit.py` for the full list and `example/theme.example.json` for a sample. Text on each box turns black or white by itself. Check that the accent colour shows against the background.
+
 ## Make the page
 Run the script from this skill's folder on the docs folder:
-`python3 -I <path to this skill>/gen_arch.py docs/architecture`
+`python3 -I <path to this skill>/gen_arch.py docs/architecture [--theme <file>] [--link-screens]`
 It prints the counts (levels, nodes, edges, edge crossings) and writes `index.html` and `README.md` next to the model. If it prints faults, change the model (split a level, shorten a label, merge edges, fix a name) and run it again until it is clean. Never loosen a limit, never edit `index.html` or `README.md` by hand, never write coordinates. Edge crossings are only counted; a few are normal.
 
-The page is one self-contained file: no network requests, no scripts or fonts from elsewhere. Open it from a checkout in a browser, or run `python3 -m http.server` in the folder. GitHub shows the file's source, not the page.
+The page is one self-contained file: no network requests, no scripts or fonts from elsewhere (unless you used `--link-screens`). Open it from a checkout in a browser, or run `python3 -m http.server` in the folder. GitHub shows the file's source, not the page.
 
 `example/` holds a small finished model (an online shop, four levels) with its generated page and README. Look at it before the first run.
 
@@ -100,7 +116,7 @@ Read the repo: entry points, build and run files, dependency files, config, fold
 Say what changed and why: one line per level (changed or left alone, and the code change behind it), the depth used, the commit checked against, and the list of `[UNVERIFIED]` items. If only `last_checked` moved, say that.
 
 ## Before you finish
-Every box and line appears in the code. The script ran clean on the final model. `index.html` and `README.md` are the script's output and are committed with the model. No secret-shaped text. The depth is 4 unless the request asked for less.
+Every box and line appears in the code, or is marked `planned` with a source that plans it. The script ran clean on the final model. `index.html` and `README.md` are the script's output and are committed with the model. No secret-shaped text. The depth is 4 unless the request asked for less.
 
 ## If you run inside a review workflow
 Make the change as a branch and pull request into the project's development branch. Never answer your own questions or merge your own work.

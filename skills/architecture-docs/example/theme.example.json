@@ -1,0 +1,5 @@
+{
+  "name": "Example shop",
+  "colors": {"brand": "#14213d", "accent": "#fca311", "person": "#14213d", "system": "#1d3557", "container": "#2a6f97", "component": "#a9d6e5", "external": "#6c757d", "store": "#2a6f97"},
+  "fonts": {"heading": "Georgia, serif", "body": "system-ui, sans-serif"}
+}

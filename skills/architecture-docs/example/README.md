@@ -6,6 +6,8 @@ Depth: 4 (levels 1 to 4).
 
 Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09
 
+A made-up online shop. Built shows the share of each part's steps that have tested code.
+
 ## How to open the diagrams
 
 - Double-click `index.html` to open it in your browser. Click a box to see what it is and where it comes from. A box marked `drill down` opens the next level; the browser Back button goes up again.
@@ -60,12 +62,13 @@ Containers: the separately running or deployable parts and how they talk to each
 Parts:
 
 - **Customer** (person, Person): Browses the shop and places orders.
-- **Web app** (container, Browser app): The pages the customer sees.
-- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Opens: Level 3: Shop API parts.
+- **Web app** (container, Browser app): The pages the customer sees. Built: 80%. Open: Which payment provider do we use?.
+- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Built: 60%. Opens: Level 3: Shop API parts.
 - **Background worker** (container, Python process): Sends emails and other slow jobs from a queue.
 - **Shop database** (store, SQL database): Products, orders and customers.
 - **Payment provider** (external, External system): Takes card payments for orders.
 - **Email service** (external, External system): Sends order emails to customers.
+- **Search service** (container, Planned service): Will let buyers search the catalogue. Planned, not built. Built: 0%.
 
 Connections:
 
@@ -76,10 +79,12 @@ Connections:
 - Shop API to Background worker: queues jobs
 - Background worker to Shop database: reads, writes
 - Background worker to Email service: sends emails
+- Web app to Search service: will search
 
 Sources:
 
 - `README.md`
+- `docs/plans/search.md`
 - `src/api/main.py`
 - `src/api/models.py`
 - `src/api/payments.py`
