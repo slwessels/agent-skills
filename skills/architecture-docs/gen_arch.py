@@ -36,7 +36,6 @@ COORD_KEYS = {"x", "y", "w", "h", "width", "height", "points", "position", "pos"
               "coordinates", "lb"}
 CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SHA_RE = re.compile(r"^[0-9a-f]{7,64}$")
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _keys(d, required, optional, where, errs):
@@ -100,7 +99,7 @@ def validate(model):
             c, d = lc.get("commit"), lc.get("date")
             if "commit" in lc and not (isinstance(c, str) and SHA_RE.match(c)):
                 errs.append("last_checked: 'commit' must be a git commit id (7 to 64 lowercase hex characters)")
-            if "date" in lc and not (isinstance(d, str) and DATE_RE.match(d)):
+            if "date" in lc and not THEME.is_date(d):
                 errs.append("last_checked: 'date' must look like 2026-12-09")
     levels = model.get("levels")
     if "levels" not in model:
@@ -995,21 +994,6 @@ def screen_files(model):
     return sorted({x["file"] for lv in model["levels"] for n in lv["nodes"] for x in n.get("screens", [])})
 
 
-def load_screens(model, folder, link):
-    """{file: what the page loads}. Every screenshot must be a picture inside the docs folder."""
-    out, errs = {}, []
-    for rel in screen_files(model):
-        try:
-            p = THEME.asset(folder, rel, THEME.IMAGES, 2 * 1024 * 1024)
-        except ValueError as e:
-            errs.append(f"screens: {e}")
-            continue
-        out[rel] = p.relative_to(Path(folder).resolve()).as_posix() if link else THEME.data_uri(p, THEME.IMAGES)
-    if errs:
-        raise ValueError("\n".join(errs))
-    return out
-
-
 THEME_VARS = {"bg": "bg", "ink": "fg", "muted": "dim", "panel": "card", "line": "bd", "brand": "brand",
               "accent": "accent", "link": "sys-link", "person": "person", "system": "sys", "container": "cont",
               "component": "comp", "external": "ext", "store": "store"}
@@ -1023,14 +1007,14 @@ def _embed(obj):
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Architecture of @@TITLE@@</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c;--sys-link:var(--sys)}
+:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c;--accent-ink:#111;--sys-ink:#fff;--sys-link:var(--sys)}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--dim:#9aa4b2;--line:#7d8590;--card:#161b22;--bd:#30363d}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bd);display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
 h1{font-size:1.05rem;margin:0}nav.crumbs{font-size:.95rem}nav.crumbs a{color:var(--sys-link);text-decoration:none}nav.crumbs a:hover{text-decoration:underline}
 nav.crumbs span.sep{color:var(--dim);margin:0 .35rem}
 .tabs{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}.tabs a{border:1px solid var(--bd);border-radius:6px;padding:.15rem .6rem;color:var(--fg);text-decoration:none;font-size:.85rem}
-.tabs a[aria-current=true]{background:var(--sys);color:#fff;border-color:var(--sys)}
+.tabs a[aria-current=true]{background:var(--sys);color:var(--sys-ink);border-color:var(--sys)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;padding:1rem 1.2rem}
 @media (max-width:900px){main{grid-template-columns:1fr}}
 .stage{border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:.5rem;overflow:auto}
@@ -1039,17 +1023,17 @@ svg{width:100%;height:auto;display:block}
 .node rect{stroke-width:2;transition:filter .1s}.node:hover rect{filter:brightness(1.12)}
 .node text{fill:#fff;pointer-events:none}.node .t{font-weight:700;font-size:15px}.node .s{font-size:12px;opacity:.92}
 .node.sel rect{stroke:var(--accent);stroke-width:4}
-.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:var(--sys);font-size:11px;font-weight:700}
+.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:#0b2a4a;font-size:11px;font-weight:700}
 .edge{stroke:var(--line);stroke-width:1.8;fill:none}.arrow{fill:var(--line)}.elabel rect{fill:var(--card);stroke:var(--bd)}.elabel text{fill:var(--fg);font-size:12px}
 aside{border:1px solid var(--bd);border-radius:8px;padding:1rem;background:var(--card);align-self:start}
 aside h2{margin:.1rem 0 .3rem;font-size:1.05rem}aside .kind{color:var(--dim);font-size:.85rem;margin:0 0 .6rem}
-aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:#fff;text-decoration:none;font-weight:600}
+aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:var(--sys-ink);text-decoration:none;font-weight:600}
 aside h3{font-size:.9rem;margin:.9rem 0 .2rem}aside ul{margin:.2rem 0 .2rem 1.1rem;padding:0;font-size:.9rem}
 .hint{color:var(--dim);font-size:.88rem}
 .legend{display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0 0;font-size:.82rem;color:var(--dim)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
 footer{padding:0 1.2rem 1.2rem;color:var(--dim);font-size:.85rem}
 header.brand{background:var(--brand);color:var(--brand-ink)}header.brand a,header.brand nav.crumbs a,header.brand .sep{color:inherit}
-header.brand .tabs a{color:inherit;border-color:currentColor}header.brand .tabs a[aria-current=true]{background:var(--accent);color:#111;border-color:var(--accent)}
+header.brand .tabs a{color:inherit;border-color:currentColor}header.brand .tabs a[aria-current=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 header img.logo{height:28px;align-self:center}
 .about{flex-basis:100%;margin:0;font-size:.9rem;opacity:.85}
 .kpis{display:flex;gap:1.4rem;flex-wrap:wrap;flex-basis:100%}.kpis b{display:block;font-size:1.4rem;line-height:1.1}.kpis span{font-size:.8rem;opacity:.85}
@@ -1187,7 +1171,7 @@ def _md(s):
     return s
 
 
-def render_readme(model):
+def render_readme(model, linked=False):
     lc = model["last_checked"]
     last = f"Last checked against commit {lc['commit']} on {lc['date']}"
     levels = [model["levels"][i] for i in _ordered(model)]
@@ -1196,12 +1180,15 @@ def render_readme(model):
            "This folder holds the architecture of the project in the C4 style: a few levels, each one zooming in "
            "on a box of the level above. `index.html` is the diagram page. This file says the same in words.", "",
            f"Depth: {model['depth']} (levels 1 to {model['depth']}).", "", last, "",
+           *([_md(model["intro"]), ""] if model.get("intro") else []),
+           *([", ".join(f"{_md(k['value'])} {_md(k['label'])}" for k in model["kpis"]) + ".", ""] if model.get("kpis") else []),
            "## How to open the diagrams", "",
            "- Double-click `index.html` to open it in your browser. Click a box to see what it is and where it "
            "comes from. A box marked `drill down` opens the next level; the browser Back button goes up again.",
            "- Or serve the folder and open the address it prints: run `python3 -m http.server` in this folder.",
            "- GitHub shows the source of an HTML file, not the page. Open the file from your own computer or serve it.",
-           "- Nothing is loaded from the internet; the page is one file.", "",
+           "- Nothing is loaded from the internet; " + ("screenshots load from the files next to the page, so keep the "
+                                                 "folder together." if linked else "the page is one file."), "",
            "A claim the code could not prove is marked [UNVERIFIED].", "",
            "## Index", ""]
     out += [f"- {_md(title[lv['id']])}" for lv in levels]
@@ -1267,15 +1254,15 @@ def main(argv):
     if msgs:
         return _fail(msgs)
     try:
-        theme, screens = THEME.load(folder, theme_file), load_screens(model, folder, link)
+        theme, screens = THEME.load(folder, theme_file), THEME.load_screens(screen_files(model), folder, link)
     except ValueError as e:
         return _fail(str(e).split("\n"))
-    page, readme = render_html(model, theme, screens, link), render_readme(model)
+    page, readme = render_html(model, theme, screens, link), render_readme(model, link and bool(screens))
     cross = sum(count_crossings(layout(lv)) for lv in model["levels"])
-    with open(folder / "index.html", "w", encoding="utf-8", newline="\n") as f:
-        f.write(page)
-    with open(folder / "README.md", "w", encoding="utf-8", newline="\n") as f:
-        f.write(readme)
+    try:
+        THEME.write(folder, page, readme)
+    except ValueError as e:
+        return _fail([str(e)])
     nodes = sum(len(lv["nodes"]) for lv in model["levels"])
     edges = sum(len(lv["edges"]) for lv in model["levels"])
     print(f"gen_arch: {len(model['levels'])} levels, {nodes} nodes, {edges} edges, {cross} edge crossings; "

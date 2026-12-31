@@ -25,7 +25,7 @@ def problems(model):
     c.text(m, "project", "model", 60)
     c.text(m, "intro", "model", 300)
     c.text(m, "measure", "model", 300)
-    if "as_of" in m and not (isinstance(m["as_of"], str) and kit.DATE.match(m["as_of"])):
+    if "as_of" in m and not kit.is_date(m["as_of"]):
         c.add("model", "'as_of' must look like 2026-01-31")
     c.links(m, "model")
     ids, total_caps = set(), 0
@@ -63,7 +63,7 @@ def problems(model):
     for i, d in enumerate(c.items(m, "decisions", "model", 60)):
         d = c.obj(d, f"decisions[{i}]", ("date", "text", "capability"))
         c.text(d, "text", f"decisions[{i}]", 300)
-        if "date" in d and not (isinstance(d["date"], str) and kit.DATE.match(d["date"])):
+        if "date" in d and not kit.is_date(d["date"]):
             c.add(f"decisions[{i}]", "'date' must look like 2026-01-31")
         ref(d, f"decisions[{i}]")
     for i, d in enumerate(c.items(m, "rules", "model", 60)):
@@ -117,7 +117,7 @@ CSS = """.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var
 a.cap{display:block;background:var(--panel);color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem}
 a.cap:hover,a.cap:focus-visible{border-color:var(--accent);outline:2px solid var(--accent)}
 .head{display:flex;gap:.7rem;align-items:center}.head b{font-size:1rem}
-.flag{display:inline-block;background:var(--accent);color:#111;font-size:.7rem;font-weight:700;border-radius:20px;padding:0 .5rem}
+.flag{display:inline-block;background:var(--accent);color:var(--accent-ink);font-size:.7rem;font-weight:700;border-radius:20px;padding:0 .5rem}
 a.cap ul{list-style:none;padding:0;margin:.5rem 0 0;font-size:.82rem}a.cap li{display:flex;align-items:center;border-top:1px solid var(--line);padding:.15rem 0}a.cap li b{margin-left:auto;font-size:.82rem;padding-left:.5rem}
 section.detail{scroll-margin-top:3.5rem;margin-bottom:1.6rem}section.detail .head{margin-bottom:.5rem}section.detail .top{margin-left:auto;font-size:.85rem}
 .box{border-left:5px solid var(--accent);background:var(--panel);border-radius:8px;padding:.5rem .9rem;margin-top:.6rem}.box h4{margin:0;font-size:.8rem;text-transform:uppercase}.box ul{margin:.2rem 0;padding-left:1.1rem}
@@ -216,6 +216,8 @@ def render(model, theme, screens, folder):
         out += [f"## {md(cap['name'])} ({md(layer['name'])}, {pct[cap['id']]}%)", "", "| Part | Built | What is there |", "|---|---|---|"]
         out += [f"| {md(p['name'])} | {p['built']}% | {md(p['note'])} |" for p in cap["parts"]]
         out.append("")
+        if cap.get("risks"):
+            out += ["Risks and defects:", ""] + [f"- {md(x)}" for x in cap["risks"]] + [""]
     for key, label, line in (
             ("questions", "Open questions", lambda q: f"{q['id']} ({md(name_of(q['capability']))}): {md(q['text'])} Until answered: {md(q['until'])}"),
             ("decisions", "Decisions", lambda d: f"{d['date']} ({md(name_of(d['capability']))}): {md(d['text'])}"),

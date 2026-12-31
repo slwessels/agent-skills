@@ -12,16 +12,21 @@ theme.json (all keys optional):
 Logo and font paths are relative to the folder that holds theme.json. They are embedded in the page.
 """
 import base64
+import datetime
 import html
 import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 COLOR_KEYS = ("bg", "ink", "muted", "panel", "line", "brand", "accent", "link",
               "person", "system", "container", "component", "external", "store")
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
-FONT = re.compile(r"^[A-Za-z0-9 ,'\-]{1,120}$")
+_NAME = r"(?:'[A-Za-z0-9 \-]+'|[A-Za-z0-9 \-]+)"
+FONT = re.compile(rf"^(?=.{{1,120}}$)\s*{_NAME}(?:\s*,\s*{_NAME})*\s*$")  # a CSS font list, quotes paired
+FAMILY = re.compile(r"^[A-Za-z0-9 \-]{1,60}$")
+SURFACE = ("bg", "ink", "muted", "panel", "line")
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
           ".svg": "image/svg+xml"}
 FONTS = {".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf"}
@@ -31,6 +36,8 @@ def asset(root, rel, types, max_bytes):
     """Path of a local file inside root with an allowed type, else ValueError."""
     if not isinstance(rel, str) or not rel.strip():
         raise ValueError("a file path must be non-empty text")
+    if re.match(r"^([A-Za-z]:|[\\/])", rel):
+        raise ValueError(f"'{rel}' must be a path relative to the folder")
     base = Path(root).resolve()
     p = (base / rel).resolve()
     if base not in p.parents:
@@ -56,6 +63,31 @@ def ink_on(color):
     return "#111111" if lum > 0.179 else "#ffffff"
 
 
+def complete(colors):
+    """A theme that sets one surface or text colour gets all of them, so it never mixes with a page's defaults."""
+    if not set(colors) & set(SURFACE):
+        return dict(colors)
+    c = dict(colors)
+    back = c.get("bg") or c.get("panel") or (ink_on(c["ink"]) if "ink" in c else "#ffffff")
+    c.setdefault("bg", back)
+    c.setdefault("panel", back)
+    c.setdefault("ink", ink_on(c["panel"]))
+    c.setdefault("muted", c["ink"])
+    c.setdefault("line", "#8a93a0")
+    return c
+
+
+def is_date(value):
+    """True for a real calendar date written as 2026-01-31."""
+    if not (isinstance(value, str) and DATE.match(value)):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 def load(folder, explicit=None):
     """The theme for a docs folder: the file given, else <folder>/theme.json, else no theme.
     Returns {"name", "logo", "colors", "heading", "body", "font_css"}; raises ValueError."""
@@ -67,7 +99,7 @@ def load(folder, explicit=None):
         return out
     try:
         t = json.loads(path.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, RecursionError) as e:
         raise ValueError(f"{path} is not valid JSON: {str(e)[:120]}")
     if not isinstance(t, dict) or set(t) - {"name", "logo", "colors", "fonts"}:
         raise ValueError("theme: the keys are name, logo, colors, fonts")
@@ -82,7 +114,7 @@ def load(folder, explicit=None):
     for k, v in colors.items():
         if k not in COLOR_KEYS or not isinstance(v, str) or not HEX.match(v):
             raise ValueError(f"theme: colour '{k}' must be one of {', '.join(COLOR_KEYS)} written as #rrggbb")
-    out["colors"] = dict(colors)
+    out["colors"] = complete(colors)
     if t.get("logo"):
         out["logo"] = data_uri(asset(root, t["logo"], IMAGES, 512 * 1024), IMAGES)
     fonts = t.get("fonts", {})
@@ -98,7 +130,7 @@ def load(folder, explicit=None):
         raise ValueError("theme: 'fonts.files' must be a list of objects")
     for f in files:
         fam, weight = str(f.get("family", "")), str(f.get("weight", "400"))
-        if not FONT.match(fam) or not re.match(r"^[1-9]00$", weight):
+        if not FAMILY.match(fam) or not re.match(r"^[1-9]00$", weight):
             raise ValueError("theme: each font file needs a family and a weight from 100 to 900")
         uri = data_uri(asset(root, f.get("file"), FONTS, 1024 * 1024), FONTS)
         out["font_css"] += f"@font-face{{font-family:'{fam}';font-weight:{weight};src:url({uri})}}"
@@ -111,6 +143,10 @@ def css(theme, names):
     decls = [f"--{var}:{c[key]}" for key, var in names.items() if key in c]
     if "brand" in c:
         decls.append(f"--brand-ink:{ink_on(c['brand'])}")
+    if "accent" in c:
+        decls.append(f"--accent-ink:{ink_on(c['accent'])}")
+    if "system" in c and "system" in names:
+        decls.append(f"--sys-ink:{ink_on(c['system'])}")
     out = theme["font_css"]
     if decls:
         out += ":root{" + ";".join(decls) + "}"
@@ -205,14 +241,14 @@ def load_screens(files, folder, link=False):
         except ValueError as e:
             errs.append(f"screens: {e}")
             continue
-        out[rel] = p.relative_to(Path(folder).resolve()).as_posix() if link else data_uri(p, IMAGES)
+        out[rel] = quote(p.relative_to(Path(folder).resolve()).as_posix()) if link else data_uri(p, IMAGES)
     if errs:
         raise ValueError("\n".join(errs))
     return out
 
 
 BASE_CSS = """*{box-sizing:border-box}html{scroll-behavior:smooth}
-:root{--bg:#f6f8fa;--ink:#14181f;--muted:#5a6270;--panel:#ffffff;--line:#d0d7de;--brand:#0b2545;--brand-ink:#ffffff;--accent:#e8590c;--link:#1168bd}
+:root{--bg:#f6f8fa;--ink:#14181f;--muted:#5a6270;--panel:#ffffff;--line:#d0d7de;--brand:#0b2545;--brand-ink:#ffffff;--accent:#e8590c;--accent-ink:#111111;--link:#1168bd}
 body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--link)}
 header{background:var(--brand);color:var(--brand-ink);padding:2rem 5vw 1.6rem}header a{color:inherit}header p{max-width:80ch;margin:.3rem 0}
 header img.logo{height:32px;display:block;margin-bottom:.6rem}h1{margin:.1rem 0 .4rem;font-size:1.9rem}h2{margin:2rem 0 .8rem;font-size:1.35rem}h3{margin:0;font-size:1.1rem}
@@ -268,6 +304,16 @@ def page(title, theme, header, nav, body, foot, css_extra, screens):
             f'<footer>{foot}</footer><script type="application/json" id="pictures">{pictures}</script>{VIEWER}</body></html>\n')
 
 
+def write(folder, page_html, readme):
+    """Both files, or neither: the text is encoded before any file is opened."""
+    try:
+        data = [("index.html", page_html.encode("utf-8")), ("README.md", readme.encode("utf-8"))]
+    except UnicodeEncodeError:
+        raise ValueError("the model or theme holds a character that cannot be written (a lone surrogate)")
+    for name, raw in data:
+        (Path(folder) / name).write_bytes(raw)
+
+
 def run(argv, model_name, problems, render, screen_files):
     """Command line shared by the page generators: <docs folder> [--theme file] [--link-screens]."""
     tool = Path(sys.argv[0]).stem
@@ -305,8 +351,9 @@ def run(argv, model_name, problems, render, screen_files):
     except ValueError as e:
         return fail(str(e).split("\n"))
     page_html, readme, summary = render(model, theme, screens, folder)
-    for name, text in (("index.html", page_html), ("README.md", readme)):
-        with open(folder / name, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+    try:
+        write(folder, page_html, readme)
+    except ValueError as e:
+        return fail([str(e)])
     print(f"{tool}: {summary}; wrote {folder / 'index.html'} and {folder / 'README.md'}")
     return 0

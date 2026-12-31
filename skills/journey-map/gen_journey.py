@@ -27,7 +27,7 @@ def problems(model):
     c.text(m, "project", "model", 60)
     c.text(m, "intro", "model", 300)
     c.text(m, "measure", "model", 300)
-    if "as_of" in m and not (isinstance(m["as_of"], str) and kit.DATE.match(m["as_of"])):
+    if "as_of" in m and not kit.is_date(m["as_of"]):
         c.add("model", "'as_of' must look like 2026-01-31")
     c.links(m, "model")
     qids = set()
@@ -90,7 +90,10 @@ def problems(model):
                 for n in c.items(s, "next", at, 4):
                     n = c.obj(n, at + " next", ("to",), ("when",))
                     c.text(n, "when", at + " next", 60)
-                    links.append((at, str(n.get("to"))))
+                    if isinstance(n.get("to"), str):
+                        links.append((at, n["to"]))
+                    else:
+                        c.add(at, "'next' needs 'to' as a step id in text")
         if count > 40:
             c.add(where, f"{count} steps; the limit is 40, so split the journey")
         for at, to in links:
@@ -115,7 +118,7 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:r
 .step{background:var(--panel);color:var(--ink);border-radius:12px;padding:.65rem;display:flex;flex-direction:column;gap:.45rem;position:relative;min-width:0;scroll-margin-top:4rem}
 .step:not(:last-child)::after{content:"\\203A";position:absolute;right:-.7rem;top:3.6rem;color:var(--brand-ink);font-size:1.4rem;font-weight:800;line-height:1}
 .step:target{outline:4px solid var(--accent)}.step h3{font-size:.95rem}.step p{margin:0;font-size:.85rem}
-.num{display:inline-block;min-width:1.6rem;height:1.6rem;line-height:1.6rem;text-align:center;border-radius:50%;background:var(--accent);color:#111;margin-right:.4rem;font-size:.82rem}
+.num{display:inline-block;min-width:1.6rem;height:1.6rem;line-height:1.6rem;text-align:center;border-radius:50%;background:var(--accent);color:var(--accent-ink);margin-right:.4rem;font-size:.82rem}
 .pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:0 .5rem;font-size:.72rem;font-weight:700;margin-right:.3rem}
 .s-built{background:#b2f2bb;color:#111}.s-partial{background:#ffe066;color:#111}.s-designed{border:1.5px dashed #c2255c;color:#a50f36;background:#fff}.s-none{background:#ffc9d6;color:#111}
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}.more .shot span{display:none}
@@ -169,7 +172,7 @@ def render(model, theme, screens, folder):
                 status, n = s["status"], num[s["id"]]
                 label = STATUS[status]
                 ref = f'<span class="pill">{esc(s["ref"])}</span>' if s.get("ref") else ""
-                body.append(f'<li class="step" id="{esc(j["id"])}-{esc(s["id"])}"><h3><span class="num">{n}</span>{esc(s["name"])}</h3>'
+                body.append(f'<li class="step" id="s-{esc(j["id"])}.{esc(s["id"])}"><h3><span class="num">{n}</span>{esc(s["name"])}</h3>'
                             f'<div><span class="pill s-{status}">{label}</span>{ref}</div>')
                 shots = []
                 for x in s.get("screens", []):
@@ -189,7 +192,7 @@ def render(model, theme, screens, folder):
                 links = []
                 for x in s.get("next", []):
                     when = f'{esc(x["when"])}: ' if x.get("when") else ""
-                    links.append(f'{when}<a href="#{esc(j["id"])}-{esc(x["to"])}">{num[x["to"]]}. {esc(names[x["to"]])}</a>')
+                    links.append(f'{when}<a href="#s-{esc(j["id"])}.{esc(x["to"])}">{num[x["to"]]}. {esc(names[x["to"]])}</a>')
                 if links:
                     body.append(f'<p>&#8594; {"<br>&#8594; ".join(links)}</p>')
                 body.append("</li>")

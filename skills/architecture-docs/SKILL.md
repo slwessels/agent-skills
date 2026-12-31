@@ -85,7 +85,7 @@ Put the pictures in a `screens/` folder next to the model (png, jpg, webp or svg
 Set `built` only from evidence you read (code, tests, a work list). A part that is half built counts half. Say how you counted in `intro`. If you cannot tell, leave `built` out.
 
 ## Styling (an input, never hard-coded)
-The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. With no theme the page uses a plain default. All keys are optional; see `kit.py` for the full list and `example/theme.example.json` for a sample. Text on each box turns black or white by itself. Check that the accent colour shows against the background.
+The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. With no theme the page uses a plain default. All keys are optional; if you set one of `bg`, `ink`, `muted`, `panel` or `line`, the missing ones are filled in to match, and the page stops following the viewer's dark mode. See `kit.py` for the full list and `example/theme.example.json` for a sample. Text on each box turns black or white by itself. Check that the accent colour shows against the background.
 
 ## Make the page
 Run the script from this skill's folder on the docs folder:

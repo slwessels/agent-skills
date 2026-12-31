@@ -148,8 +148,7 @@
       "src/api/main.py"
      ],
      "drill_to": "api-parts",
-     "planned": true,
-     "built": 0
+     "built": 60
     },
     {
      "id": "worker",
@@ -190,6 +189,18 @@
      "sources": [
       "src/worker/mailer.py"
      ]
+    },
+    {
+     "id": "search",
+     "kind": "container",
+     "name": "Search service",
+     "type": "Planned service",
+     "purpose": "Will let buyers search the catalogue.",
+     "sources": [
+      "docs/plans/search.md"
+     ],
+     "planned": true,
+     "built": 0
     }
    ],
    "edges": [
@@ -227,6 +238,11 @@
      "from": "worker",
      "to": "mail",
      "label": "sends emails"
+    },
+    {
+     "from": "web",
+     "to": "search",
+     "label": "will search"
     }
    ]
   },

@@ -1,0 +1,56 @@
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+
+
+class Generator(unittest.TestCase):
+    def run_on(self, change=None, theme=None):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        docs = tmp / "docs"
+        shutil.copytree(HERE / "example", docs, ignore=shutil.ignore_patterns("index.html", "README.md"))
+        model = json.loads((docs / "architecture.json").read_text(encoding="utf-8"))
+        if change:
+            change(model)
+        (docs / "architecture.json").write_text(json.dumps(model), encoding="utf-8")
+        if theme is not None:
+            (docs / "theme.json").write_text(json.dumps(theme), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-I", str(HERE / "gen_arch.py"), str(docs)], capture_output=True, text=True)
+        return done, docs
+
+    def test_example_renders(self):
+        done, docs = self.run_on()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Search service", (docs / "README.md").read_text(encoding="utf-8"))
+
+    def test_partial_theme_gets_matching_surface_colours(self):
+        done, docs = self.run_on(theme={"colors": {"bg": "#000000"}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        for rule in ("--bg:#000000", "--fg:#ffffff", "--card:#000000"):
+            self.assertIn(rule, page)
+
+    def test_screen_outside_folder_is_refused(self):
+        def change(m):
+            node = [n for lv in m["levels"] for n in lv["nodes"] if n.get("screens")][0]
+            node["screens"][0]["file"] = "../../secret.png"
+        done, docs = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertFalse((docs / "index.html").exists())
+
+    def test_unwritable_text_writes_nothing(self):
+        done, docs = self.run_on(lambda m: m.update(intro="bad \ud800 text"))
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertFalse((docs / "index.html").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

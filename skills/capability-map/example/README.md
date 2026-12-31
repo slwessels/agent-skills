@@ -18,6 +18,10 @@ Built: the share of a part's rules and steps that have tested code. A half-built
 | Basket | 85% | Add, change and remove items |
 | Payment | 50% | A stand-in provider |
 
+Risks and defects:
+
+- A slow payment reply can create a second order
+
 ## Fulfil orders (Core, 35%)
 
 | Part | Built | What is there |
