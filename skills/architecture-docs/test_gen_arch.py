@@ -34,8 +34,21 @@ class Generator(unittest.TestCase):
         done, docs = self.run_on(theme={"colors": {"bg": "#000000"}})
         self.assertEqual(done.returncode, 0, done.stderr)
         page = (docs / "index.html").read_text(encoding="utf-8")
-        for rule in ("--bg:#000000", "--fg:#ffffff", "--card:#000000"):
+        for rule in ("--bg:#000000", "--ink:#ffffff", "--panel:#000000"):
             self.assertIn(rule, page)
+
+    def test_a_box_limit_is_enforced(self):
+        def change(m):
+            lv = m["levels"][0]
+            lv["nodes"] += [dict(lv["nodes"][-1], id=f"x{i}") for i in range(12)]
+        done, docs = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("limit 12", done.stderr)
+
+    def test_dark_mode_page(self):
+        done, docs = self.run_on(theme={"mode": "dark", "colors": {"brand": "#000080"}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("color-scheme:dark", (docs / "index.html").read_text(encoding="utf-8"))
 
     def test_screen_outside_folder_is_refused(self):
         def change(m):

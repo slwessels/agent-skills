@@ -34,10 +34,16 @@ Strict: a key that is not listed is refused. `example/journey-map.json` shows th
 | step (optional) | `screens` (`file`, `caption`, `channel` such as "Staff screen"), `ref` (procedure number), `actions` (buttons of a designed screen), `questions` (ids), `open`, `warnings`, `next` (`to`, `when`) for branches |
 
 ## Styling (an input, never hard-coded)
-`theme.json` in the docs folder, or `--theme <file>`: `name`, `logo`, `colors` (`bg`, `ink`, `muted`, `panel`, `line`, `brand`, `accent`, `link`) and `fonts`. All optional; `kit.py` has the full list. Ask for the project's styling, or read it from its stylesheet or brand files and say where you took it from. The same file styles the `architecture-docs` and `capability-map` skills.
+`theme.json` in the docs folder, or `--theme <file>`: `name`, `logo`, `colors` (`bg`, `ink`, `muted`, `panel`, `line`, `brand`, `accent`, `link`) and `fonts`. All optional; `kit.py` has the full list. `brand` and `accent` set most of the look. Add `"mode": "dark"` for a dark page; its surfaces are worked out from `brand`. Ask for the project's styling, or read it from its stylesheet or brand files and say where you took it from. The same file styles the `architecture-docs` and `capability-map` skills.
 
 ## Run
-`python3 -I <path to this skill>/gen_journey.py docs/journeys [--theme <file>] [--link-screens]`
+`python3 -I <path to this skill>/gen_journey.py docs/journeys [--theme <file>] [--trace docs/traceability/trace.json] [--link-screens]`
+
+## Traceability and tests
+A step's address is `journey.step`. Requirements name those steps, and tests carry `@journey:journey.step` (see the `traceability` skill, which can also write a Playwright skeleton for each built step). `--trace` shows each step's capability, requirements and test state. Step ids must not change.
+
+## Check the page
+Open it in a browser at desktop and phone width: each journey button, a step link, and a picture with Previous and Next. If you have no browser, say that the page was not seen.
 
 ## Facts and safety
 - Never invent a step, feeling, pain point or promise. Pain points and feelings come from research or the author; put them in `open` or `warnings` with their source.

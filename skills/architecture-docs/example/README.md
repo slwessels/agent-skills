@@ -10,7 +10,7 @@ A made-up online shop. Built shows the share of each part's steps that have test
 
 ## How to open the diagrams
 
-- Double-click `index.html` to open it in your browser. Click a box to see what it is and where it comes from. A box marked `drill down` opens the next level; the browser Back button goes up again.
+- Double-click `index.html` to open it in your browser. Point at a box to see what it is and where it comes from. A box marked `zoom in` opens the next level; `Up one level` or the browser Back button goes up again.
 - Or serve the folder and open the address it prints: run `python3 -m http.server` in this folder.
 - GitHub shows the source of an HTML file, not the page. Open the file from your own computer or serve it.
 - Nothing is loaded from the internet; the page is one file.

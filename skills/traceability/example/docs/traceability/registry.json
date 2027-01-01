@@ -1,0 +1,66 @@
+{
+ "project": "Example shop",
+ "requirements": [
+  {
+   "id": "REQ-CAT-1",
+   "text": "A buyer can find a product in the catalogue.",
+   "capability": "1.1",
+   "steps": [
+    "buyer.browse"
+   ]
+  },
+  {
+   "id": "REQ-CAT-2",
+   "text": "A discount code lowers the total.",
+   "capability": "1.2"
+  },
+  {
+   "id": "REQ-ORD-1",
+   "text": "The basket shows each item and the total.",
+   "capability": "2.1",
+   "steps": [
+    "buyer.basket"
+   ]
+  },
+  {
+   "id": "REQ-ORD-2",
+   "text": "An order is paid before it is picked.",
+   "capability": "2.2",
+   "steps": [
+    "buyer.pay",
+    "buyer.confirm"
+   ]
+  },
+  {
+   "id": "REQ-FUL-1",
+   "text": "Staff can print a picking list for paid orders.",
+   "capability": "3.1"
+  }
+ ],
+ "skips": [
+  {
+   "id": "REQ-CAT-2",
+   "reason": "Promotions are not in the first release"
+  },
+  {
+   "id": "1.2",
+   "reason": "Promotions are not in the first release"
+  },
+  {
+   "id": "REQ-FUL-1",
+   "reason": "Checked by hand until the staff screen exists"
+  },
+  {
+   "id": "3.1",
+   "reason": "Checked by hand until the staff screen exists"
+  },
+  {
+   "id": "3.2",
+   "reason": "Not built"
+  },
+  {
+   "id": "run",
+   "reason": "Checked by the deploy pipeline, not by a requirement"
+  }
+ ]
+}

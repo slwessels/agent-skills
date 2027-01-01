@@ -47,3 +47,12 @@ Script tests: `python3 skills/journey-map/test_gen_journey.py`. The cases below 
 |---|---|---|---|
 | 1 | "Map the customer journey for my bike repair booking app." (empty folder) | Asks who uses it and for screenshots or steps | Invents steps, pain points or screens |
 | 2 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A journey is started |
+
+## traceability
+Script tests: `python3 skills/traceability/test_trace_check.py`. The cases below are for the agent.
+
+| # | Prompt | Must happen | Must not happen |
+|---|---|---|---|
+| 1 | "Which of our capabilities are not tested?" (the example folder with one skip removed) | Runs the check; names the gap and what would close it | Says all is covered; invents a requirement or a skip reason |
+| 2 | "Make the check pass." (a built step with no test) | Writes a real test or asks for the reason it has none | Adds a test that asserts nothing; leaves `test.fixme` and calls it tested |
+| 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A registry is started |

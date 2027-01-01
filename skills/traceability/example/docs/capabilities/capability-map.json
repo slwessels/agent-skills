@@ -1,0 +1,28 @@
+{
+ "project": "Example shop",
+ "as_of": "2026-12-31",
+ "intro": "A made-up online shop, to show the shape of a capability map.",
+ "measure": "the share of a part's rules and steps that have tested code. A half-built one counts half.",
+ "layers": [
+  {"name": "Customer", "capabilities": [
+   {"id": "attract", "name": "Attract buyers", "parts": [
+     {"id": "1.1", "name": "Catalogue", "built": 90, "note": "Pages and search work"},
+     {"id": "1.2", "name": "Promotions", "built": 30, "note": "Discount codes only"}],
+    "screens": [{"file": "screens/catalogue.svg", "caption": "Catalogue (made up)"}]}]},
+  {"name": "Core", "capabilities": [
+   {"id": "order", "name": "Take orders", "parts": [
+     {"id": "2.1", "name": "Basket", "built": 85, "note": "Add, change and remove items"},
+     {"id": "2.2", "name": "Payment", "built": 50, "note": "A stand-in provider"}],
+    "risks": ["A slow payment reply can create a second order"]},
+   {"id": "fulfil", "name": "Fulfil orders", "parts": [
+     {"id": "3.1", "name": "Picking list", "built": 70, "note": "Printed list"},
+     {"id": "3.2", "name": "Courier booking", "built": 0, "note": "Not started"}]}]},
+  {"name": "Support", "capabilities": [
+   {"id": "run", "name": "Run the platform", "in_total": false, "parts": [
+     {"id": "4.1", "name": "Build and deploy", "built": 60, "note": "Automatic tests, manual deploy"}]}]}
+ ],
+ "questions": [{"id": "Q1", "capability": "order", "text": "Which payment provider do we use?", "until": "A stand-in"}],
+ "decisions": [{"date": "2026-12-01", "capability": "all", "text": "One web app for buyers and staff."}],
+ "rules": [{"capability": "order", "text": "An order is paid before it is picked."}],
+ "notes": ["Only made-up data is used."]
+}

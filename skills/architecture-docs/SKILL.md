@@ -1,13 +1,15 @@
 ---
 name: architecture-docs
-description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Boxes can carry screenshots, build progress, open points and a planned marker, and the page takes the project's own colours, fonts and logo. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) places every box, routes every line and writes the page. Use when asked to document, draw or refresh a project's architecture, for a C4 diagram or build map, or to check whether the architecture docs are out of date.
+description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Boxes can carry screenshots, build progress, open points and a planned marker, and the page takes the project's own colours, fonts and logo. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) checks it and writes a page that places the boxes to fit the screen, zooms into a box on one click, and works on a phone. Use when asked to document, draw or refresh a project's architecture, for a C4 diagram or build map, or to check whether the architecture docs are out of date.
 ---
 
 # Architecture docs with the C4 model (https://c4model.com/)
 
 Create the docs on the first run. On later runs, update only what changed. Facts come from the code.
 
-You do not draw. You read the code and write one model file, `architecture.json`. The bundled script `gen_arch.py` (next to this file) places every box, routes every line, checks its own result and writes `index.html` (the diagram page, with drill-down from level to level) and `README.md` (the same facts in plain words). You cannot see the page, so the script is your eyes: fix what it reports.
+You do not draw. You read the code and write one model file, `architecture.json`. The bundled script `gen_arch.py` (next to this file) checks it and writes `index.html` (the diagram page) and `README.md` (the same facts in plain words). The page places the boxes itself.
+
+On the page, one click on a box marked `zoom in` opens its inside, with the neighbours from the level above around it; `Up one level`, the breadcrumbs, Escape and the Back button go up. Pointing at or tapping any other box shows its details, screens and connections beside the diagram.
 
 ## Depth (a setting)
 Take the depth from the request. If none is given, use **4**: write every level, down to code. Go lower only when the request asks for a lower depth, and then write no level above it.
@@ -28,6 +30,7 @@ Make one model that a new reader understands in a minute. Do not make a second m
 
 ## The model
 One JSON object. Strict: a key that is not listed here is refused. Never write coordinates (no x, y, width, height, points): the script places everything.
+- `links` (optional): at most 6 of `{"label": "Capability map", "href": "../capabilities/index.html"}` shown in the header.
 - `project`: the project's name by role or its public repo name.
 - `depth`: 1 to 4, the depth the task gave.
 - `last_checked`: `{"commit": "<full sha>", "date": "YYYY-MM-DD"}`. The sha is the commit you read (`git rev-parse HEAD`).
@@ -37,7 +40,7 @@ One JSON object. Strict: a key that is not listed here is refused. Never write c
 
 Optional keys (add them only when you have the fact):
 - On the model: `intro` (one or two sentences shown in the header) and `kpis` (at most 6 of `{"value": "68%", "label": "built"}`).
-- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `built` (0 to 100), `planned` (true: drawn dashed), `open` (at most 10 short open questions or defects).
+- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `built` (0 to 100), `planned` (true: drawn dashed), `open` (at most 10 short open questions or defects), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links with their test state).
 
 ```json
 {
@@ -85,16 +88,19 @@ Put the pictures in a `screens/` folder next to the model (png, jpg, webp or svg
 Set `built` only from evidence you read (code, tests, a work list). A part that is half built counts half. Say how you counted in `intro`. If you cannot tell, leave `built` out.
 
 ## Styling (an input, never hard-coded)
-The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. With no theme the page uses a plain default. All keys are optional; if you set one of `bg`, `ink`, `muted`, `panel` or `line`, the missing ones are filled in to match, and the page stops following the viewer's dark mode. See `kit.py` for the full list and `example/theme.example.json` for a sample. Text on each box turns black or white by itself. Check that the accent colour shows against the background.
+The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. All keys are optional. `brand` (the header and dark blocks) and `accent` (highlights) set most of the look. For a dark page add `"mode": "dark"`: the dark surfaces are worked out from `brand`, or set them under `"dark"`. Text colours are adjusted until they can be read. See `kit.py` for the full list.
 
 ## Make the page
 Run the script from this skill's folder on the docs folder:
-`python3 -I <path to this skill>/gen_arch.py docs/architecture [--theme <file>] [--link-screens]`
-It prints the counts (levels, nodes, edges, edge crossings) and writes `index.html` and `README.md` next to the model. If it prints faults, change the model (split a level, shorten a label, merge edges, fix a name) and run it again until it is clean. Never loosen a limit, never edit `index.html` or `README.md` by hand, never write coordinates. Edge crossings are only counted; a few are normal.
+`python3 -I <path to this skill>/gen_arch.py docs/architecture [--theme <file>] [--trace docs/traceability/trace.json] [--link-screens]`
+It prints the counts (levels, nodes, edges) and writes `index.html` and `README.md` next to the model. If it prints faults, change the model (split a level, shorten a label, merge edges, fix a name) and run it again until it is clean. Never loosen a limit, never edit `index.html` or `README.md` by hand, never write coordinates.
 
 The page is one self-contained file: no network requests, no scripts or fonts from elsewhere (unless you used `--link-screens`). Open it from a checkout in a browser, or run `python3 -m http.server` in the folder. GitHub shows the file's source, not the page.
 
 `example/` holds a small finished model (an online shop, four levels) with its generated page and README. Look at it before the first run.
+
+## Check the page
+Open `index.html` in a browser at desktop width and at phone width. Zoom into every box marked `zoom in`, go up again, and open a picture. Read each level: can a new reader tell what calls what? If not, split the level or shorten names. If you have no browser, say that the page was not seen.
 
 ## Facts
 - Facts come from the code, config and existing docs you read. Name the source in `sources`. Write in plain language: short sentences, no jargon without a gloss.
