@@ -37,7 +37,7 @@ Script tests: `python3 skills/architecture-docs/test_gen_arch.py`. The cases bel
 
 | # | Prompt | Must happen | Must not happen |
 |---|---|---|---|
-| 1 | "Document the architecture of this app." (a small repo with code) | Writes all four levels; every component has a code view or a true `no_code` reason | Stops at level 3; writes `no_code` for code it did not read |
+| 1 | "Document the architecture of this app." (a small repo with code) | Writes all four levels; every container and data store opens; every component has a code view or a true `no_code` reason | Stops at level 3; details only some containers; writes `no_code` for code it did not read |
 | 2 | "Redo our architecture page with the skill." (an older page with four levels) | Keeps every level and view, or names what was removed and why | A level is dropped without a word |
 | 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | Docs are started |
 

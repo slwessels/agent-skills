@@ -69,6 +69,41 @@ class Generator(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("no level 4 (code) view", done.stderr)
 
+    def test_every_container_and_store_opens(self):
+        for box, view in (("web", "web-parts"), ("db", "db-parts")):
+            def change(m):
+                for lv in m["levels"]:
+                    for n in lv["nodes"]:
+                        if n["id"] == box:
+                            n.pop("drill_to", None)
+                gone = {view} | {lv["id"] for lv in m["levels"] if lv.get("parent") == view}
+                m["levels"] = [lv for lv in m["levels"] if lv["id"] not in gone]
+            done, docs = self.run_on(change)
+            self.assertEqual(done.returncode, 1, box)
+            self.assertIn(f"node '{box}': every container and data store opens its components", done.stderr)
+            self.assertFalse((docs / "index.html").exists())
+
+    def test_a_container_reaches_some_code(self):
+        def change(m):
+            for lv in m["levels"]:
+                if lv["id"] == "search-parts":
+                    for n in lv["nodes"]:
+                        n.pop("drill_to")
+                        n["no_code"] = "not read"
+            m["levels"] = [lv for lv in m["levels"] if lv["id"] != "indexer-code"]
+        done, _ = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("none of its components opens code", done.stderr)
+
+    def test_check_writes_nothing(self):
+        _, docs = self.run_on()
+        (docs / "index.html").unlink()
+        done = subprocess.run([sys.executable, "-I", str(HERE / "gen_arch.py"), str(docs), "--check"],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("nothing written", done.stdout)
+        self.assertFalse((docs / "index.html").exists())
+
     def test_a_lower_depth_is_said_aloud(self):
         def change(m):
             m["depth"] = 3

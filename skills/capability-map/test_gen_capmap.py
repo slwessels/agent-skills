@@ -60,6 +60,14 @@ class Generator(unittest.TestCase):
         page = (docs / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("% built", page)
         self.assertNotIn("Open questions", page)
+    def test_the_map_shows_rings_and_notes_but_no_status(self):
+        done, docs = self.run_on()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        for bit in ('class="ring"', 'class="dot"', "Lists and searches products", ">Previous</a>", ">Next</a>"):
+            self.assertIn(bit, page)
+        self.assertNotIn("% built", page)
+
 
 if __name__ == "__main__":
     unittest.main()

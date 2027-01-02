@@ -94,8 +94,12 @@ Rules the script enforces (it exits 1 and names each fault):
 - Merge parallel edges between the same two nodes into one labelled edge. No edge from a node to itself.
 - Edge labels are 1 to 4 words, verb first.
 - Levels above the depth, and level 4 at a depth below 4, are refused.
-- At depth 4 the code level is not optional: every level 3 `component` has `drill_to` to its level 4 view, or a `no_code` reason. At least one level 4 view must exist.
+- From depth 3, every `container` and `store` on level 2 has `drill_to` to its own level 3 view, and that view holds at least one `component`. There is no way to skip one.
+- At depth 4 the code level is not optional: every level 3 `component` has `drill_to` to its level 4 view, or a `no_code` reason, and under each container or store at least one component opens code.
 - Layers by kind, top to bottom: people, the system's own parts (callers above callees), data stores, externals. Put each thing in its right kind; the layout follows from that.
+
+## Every box opens (3)
+A reader expects to open any container or data store and find what is inside. Do them all, not the interesting ones: a web front end opens into its screens and client, a database into its table groups and then its tables, an off-the-shelf server into what you configured in it. If the levels get large, that is the design; split the work by container. For a page made by another script from the same `architecture.json`, run `gen_arch.py <folder> --check` to hold it to the same rules.
 
 ## The code level (4)
 This is the design level, and people miss it when it is gone. One view per component: the files, classes or main functions inside it, the tables it writes, and the calls between them, each with its `sources`. Read them from the code. If you only have a report and no code, get the code; do not stop at level 3 without saying so. `no_code` is for a component with nothing of its own inside (a route table, a wrapper round a library), never for "not read yet". A view over 12 boxes: group by file.

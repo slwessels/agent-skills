@@ -20,9 +20,18 @@ A made-up online shop.
 - Level 1: System context
 - Level 2: Containers
 - Level 3: Shop API parts
+- Level 3: Web app parts
+- Level 3: Worker parts
+- Level 3: Database parts
+- Level 3: Search service parts
 - Level 4: Orders code
 - Level 4: Catalogue code
 - Level 4: Payments code
+- Level 4: Shop pages code
+- Level 4: Mailer code
+- Level 4: Product tables code
+- Level 4: Order tables code
+- Level 4: Indexer code
 
 ## Level 1: System context
 
@@ -60,13 +69,13 @@ Containers: the separately running or deployable parts and how they talk to each
 Parts:
 
 - **Customer** (person, Person): Browses the shop and places orders.
-- **Web app** (container, Browser app): The pages the customer sees.
+- **Web app** (container, Browser app): The pages the customer sees. Opens: Level 3: Web app parts.
 - **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Opens: Level 3: Shop API parts.
-- **Background worker** (container, Python process): Sends emails and other slow jobs from a queue.
-- **Shop database** (store, SQL database): Products, orders and customers.
+- **Background worker** (container, Python process): Sends emails and other slow jobs from a queue. Opens: Level 3: Worker parts.
+- **Shop database** (store, SQL database): Products, orders and customers. Opens: Level 3: Database parts.
 - **Payment provider** (external, External system): Takes card payments for orders.
 - **Email service** (external, External system): Sends order emails to customers.
-- **Search service** (container, Search index): Lets buyers search the catalogue.
+- **Search service** (container, Search index): Lets buyers search the catalogue. Opens: Level 3: Search service parts.
 
 Connections:
 
@@ -122,6 +131,71 @@ Sources:
 - `src/api/orders.py`
 - `src/api/payments.py`
 - `src/api/queue.py`
+
+## Level 3: Web app parts
+
+Components: the main building blocks inside one container.
+
+Parts:
+
+- **Shop pages** (component, Browser code): The catalogue, basket and checkout pages. Opens: Level 4: Shop pages code.
+- **API client** (component, Generated code): Calls the Shop API. No code view: Generated from the API description; nothing written by hand.
+
+Connections:
+
+- Shop pages to API client: asks for data
+
+Sources:
+
+- `src/web/client.js`
+- `src/web/pages.js`
+
+## Level 3: Worker parts
+
+Components: the main building blocks inside one container.
+
+Parts:
+
+- **Job reader** (component, Queue library): Takes the next job off the queue. No code view: The queue library's own loop; nothing of ours inside.
+- **Mailer** (component, Python module): Writes and sends order emails. Opens: Level 4: Mailer code.
+
+Connections:
+
+- Job reader to Mailer: hands over jobs
+
+Sources:
+
+- `src/worker/mailer.py`
+- `src/worker/main.py`
+
+## Level 3: Database parts
+
+Components: the main building blocks inside one container.
+
+Parts:
+
+- **Product tables** (component, Table group): What the shop sells. Opens: Level 4: Product tables code.
+- **Order tables** (component, Table group): What customers ordered. Opens: Level 4: Order tables code.
+
+Connections:
+
+- Order tables to Product tables: refers to products
+
+Sources:
+
+- `src/api/models.py`
+
+## Level 3: Search service parts
+
+Components: the main building blocks inside one container.
+
+Parts:
+
+- **Indexer** (component, Python module): Keeps the search index up to date. Opens: Level 4: Indexer code.
+
+Sources:
+
+- `src/search/index.py`
 
 ## Level 4: Orders code
 
@@ -187,3 +261,83 @@ Connections:
 Sources:
 
 - `src/api/payments.py`
+
+## Level 4: Shop pages code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **showCatalogue** (component, Function): Draws the product list.
+- **showCheckout** (component, Function): Draws the basket and takes the order.
+
+Connections:
+
+- showCatalogue to showCheckout: opens checkout
+
+Sources:
+
+- `src/web/pages.js`
+
+## Level 4: Mailer code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **compose_receipt** (component, Function): Builds the receipt text for one order.
+- **send_mail** (component, Function): Hands the email to the email service.
+
+Connections:
+
+- compose_receipt to send_mail: passes the text
+
+Sources:
+
+- `src/worker/mailer.py`
+
+## Level 4: Product tables code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **products** (store, Database table): One row per product: name, price and stock.
+
+Sources:
+
+- `src/api/models.py`
+
+## Level 4: Order tables code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **orders** (store, Database table): One row per order: customer, total and state.
+- **order_lines** (store, Database table): One row per product in an order.
+
+Connections:
+
+- order_lines to orders: belongs to
+
+Sources:
+
+- `src/api/models.py`
+
+## Level 4: Indexer code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **rebuild_index** (component, Function): Reads every product into the index.
+- **update_product** (component, Function): Changes one product in the index.
+
+Connections:
+
+- rebuild_index to update_product: reuses
+
+Sources:
+
+- `src/search/index.py`

@@ -6,7 +6,7 @@ Usage: python3 gen_arch.py <docs folder> [--theme theme.json] [--trace trace.jso
 Reads <folder>/architecture.json (a model with no coordinates), checks it and writes <folder>/index.html (one
 self-contained page: select a box to zoom into it; the page places the boxes to fit the screen it is on)
 and <folder>/README.md. <folder>/theme.json (optional) styles the page; see kit.py. Screenshots are embedded
-in the page unless --link-screens is given. Prints counts. Exits 1 with one message per fault and writes nothing if the model
+in the page unless --link-screens is given. --check only checks the model and writes nothing. Prints counts. Exits 1 with one message per fault and writes nothing if the model
 breaks a rule. The same model always gives the same bytes.
 """
 import importlib.util
@@ -134,8 +134,8 @@ def validate(model):
         if isinstance(lid, str) and ID_RE.match(lid) and _int(num) and 1 <= num <= 4 and lid not in good:
             good[lid] = lv
     _check_tree(levels, good, errs)
-    if depth == 4:
-        _check_code_level(good, errs)
+    if depth is not None and depth >= 3:
+        _check_every_box_opens(good, depth, errs)
     return errs
 
 
@@ -269,15 +269,33 @@ def _check_tree(levels, good, errs):
                 errs.append(f"level '{lid}' cannot be reached by drilling down from level 1")
 
 
-def _check_code_level(good, errs):
-    """At depth 4 the design level is never dropped in silence: every component opens its code or says why not."""
-    if not any(lv["level"] == 4 for lv in good.values()):
+def _check_every_box_opens(good, depth, errs):
+    """The design below is never dropped in silence. Every container and data store opens its components; at
+    depth 4 every component opens its code or says why it cannot, and each container reaches some code."""
+    def nodes(lv, kinds):
+        found = lv.get("nodes") if isinstance(lv.get("nodes"), list) else []
+        return [n for n in found if isinstance(n, dict) and n.get("kind") in kinds]
+    if depth == 4 and not any(lv["level"] == 4 for lv in good.values()):
         errs.append("model: depth is 4 but there is no level 4 (code) view; write the code level")
     for lid, lv in good.items():
-        for n in lv.get("nodes", []) if lv["level"] == 3 and isinstance(lv.get("nodes"), list) else []:
-            if isinstance(n, dict) and n.get("kind") == "component" and "drill_to" not in n and "no_code" not in n:
-                errs.append(f"level '{lid}', node '{n.get('id')}': at depth 4 a component opens its code "
-                            "('drill_to' a level 4 view) or says why it cannot ('no_code')")
+        if lv["level"] == 2:
+            for n in nodes(lv, ("container", "store")):
+                where = f"level '{lid}', node '{n.get('id')}'"
+                below = good.get(n.get("drill_to")) if isinstance(n.get("drill_to"), str) else None
+                if "drill_to" not in n:
+                    errs.append(f"{where}: every container and data store opens its components "
+                                "('drill_to' a level 3 view)")
+                elif below:
+                    inside = nodes(below, ("component",))
+                    if not inside:
+                        errs.append(f"{where}: its level 3 view '{n['drill_to']}' holds no component")
+                    elif depth == 4 and not any("drill_to" in c for c in inside):
+                        errs.append(f"{where}: none of its components opens code; write at least one level 4 view")
+        elif lv["level"] == 3 and depth == 4:
+            for n in nodes(lv, ("component",)):
+                if "drill_to" not in n and "no_code" not in n:
+                    errs.append(f"level '{lid}', node '{n.get('id')}': at depth 4 a component opens its code "
+                                "('drill_to' a level 4 view) or says why it cannot ('no_code')")
 
 
 def load_checked(model):
@@ -651,8 +669,9 @@ def _fail(msgs):
 
 
 def main(argv):
-    usage = "usage: python3 gen_arch.py <docs folder> [--theme theme.json] [--trace trace.json] [--link-screens]"
-    got = THEME.options(argv)
+    usage = "usage: python3 gen_arch.py <docs folder> [--theme theme.json] [--trace trace.json] [--link-screens] [--check]"
+    check_only = "--check" in argv
+    got = THEME.options([a for a in argv if a != "--check"])
     if not got:
         return _fail([usage])
     folder, theme_file, trace_file, link = got
@@ -668,6 +687,9 @@ def main(argv):
     msgs = problems(model)
     if msgs:
         return _fail(msgs)
+    if check_only:
+        print(f"gen_arch: {len(model['levels'])} levels, model is sound; nothing written")
+        return 0
     try:
         theme, screens = THEME.load(folder, theme_file), THEME.load_screens(screen_files(model), folder, link)
         trace = THEME.add_maps(THEME.load_trace(trace_file), folder)

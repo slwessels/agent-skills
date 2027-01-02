@@ -19,6 +19,9 @@ Architecture, capabilities, journeys and build progress each carry a switcher to
 
 `null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
 
+## What the page looks like
+Layers as dark blocks of cards. Each card has a ring with the capability's number (one piece of ring per part, which shows size, not progress), badges that count its requirements, rules and screens, and a dotted list of its parts with their ids. Selecting a card jumps to its detail: the same ring, Previous and Next, a note for each part, the business rules, requirements and screenshots. Give every part a `does` line: it is that note, and the script names any part without one. Add screenshots where a capability has screens; they are what makes the page quick to read.
+
 ## A reference, not a status report
 - Show the whole agreed scope, built or not, without marking which.
 - No percentages, status, old versions, migration or rollout notes, open questions or "what is there now". Those go in `progress.json` (`build-progress` skill). The script refuses the old keys and points at text that reads like them.
