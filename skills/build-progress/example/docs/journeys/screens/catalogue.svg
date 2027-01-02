@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="system-ui, sans-serif">
+<rect width="640" height="400" fill="#f6f8fa"/><rect width="640" height="56" fill="#1168bd"/>
+<text x="24" y="36" fill="#fff" font-size="20" font-weight="700">Example shop</text>
+<g fill="#fff" stroke="#d0d7de"><rect x="24" y="80" width="184" height="220" rx="8"/><rect x="228" y="80" width="184" height="220" rx="8"/><rect x="432" y="80" width="184" height="220" rx="8"/></g>
+<g fill="#85bbf0"><rect x="40" y="96" width="152" height="120" rx="6"/><rect x="244" y="96" width="152" height="120" rx="6"/><rect x="448" y="96" width="152" height="120" rx="6"/></g>
+<g fill="#1a1a1a" font-size="14"><text x="40" y="244">Blue mug</text><text x="244" y="244">Notebook</text><text x="448" y="244">Desk lamp</text></g>
+<g fill="#e8590c"><rect x="40" y="260" width="96" height="28" rx="6"/><rect x="244" y="260" width="96" height="28" rx="6"/><rect x="448" y="260" width="96" height="28" rx="6"/></g>
+<g fill="#fff" font-size="12"><text x="58" y="279">Add to cart</text><text x="262" y="279">Add to cart</text><text x="466" y="279">Add to cart</text></g>
+<text x="24" y="360" fill="#5a6270" font-size="13">Made-up screen for the example</text>
+</svg>

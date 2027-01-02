@@ -1,0 +1,665 @@
+{
+  "name": "shop",
+  "tables": [
+    {
+      "name": "public.customers",
+      "type": "BASE TABLE",
+      "comment": "One row per buyer.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "customers_pkey",
+          "def": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)",
+          "table": "public.customers",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "customers_email_key",
+          "def": "CREATE UNIQUE INDEX customers_email_key ON public.customers USING btree (email)",
+          "table": "public.customers",
+          "columns": [
+            "email"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "customers_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.customers",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "customers_email_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (email)",
+          "table": "public.customers",
+          "referenced_table": "",
+          "columns": [
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.addresses",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "line1",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "postcode",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "addresses_pkey",
+          "def": "CREATE UNIQUE INDEX addresses_pkey ON public.addresses USING btree (id)",
+          "table": "public.addresses",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "addresses_customer_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (customer_id) REFERENCES customers(id)",
+          "table": "public.addresses",
+          "referenced_table": "public.customers",
+          "columns": [
+            "customer_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "addresses_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.addresses",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.products",
+      "type": "BASE TABLE",
+      "comment": "What the shop sells.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "sku",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "price_cents",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "stock",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "products_pkey",
+          "def": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)",
+          "table": "public.products",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "products_sku_key",
+          "def": "CREATE UNIQUE INDEX products_sku_key ON public.products USING btree (sku)",
+          "table": "public.products",
+          "columns": [
+            "sku"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "products_price_cents_check",
+          "type": "CHECK",
+          "def": "CHECK ((price_cents \u003e= 0))",
+          "table": "public.products",
+          "referenced_table": "",
+          "columns": [
+            "price_cents"
+          ]
+        },
+        {
+          "name": "products_stock_check",
+          "type": "CHECK",
+          "def": "CHECK ((stock \u003e= 0))",
+          "table": "public.products",
+          "referenced_table": "",
+          "columns": [
+            "stock"
+          ]
+        },
+        {
+          "name": "products_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.products",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "products_sku_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (sku)",
+          "table": "public.products",
+          "referenced_table": "",
+          "columns": [
+            "sku"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.discount_codes",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "percent",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "ends_on",
+          "type": "date",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "discount_codes_pkey",
+          "def": "CREATE UNIQUE INDEX discount_codes_pkey ON public.discount_codes USING btree (code)",
+          "table": "public.discount_codes",
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "discount_codes_percent_check",
+          "type": "CHECK",
+          "def": "CHECK (((percent \u003e= 1) AND (percent \u003c= 90)))",
+          "table": "public.discount_codes",
+          "referenced_table": "",
+          "columns": [
+            "percent"
+          ]
+        },
+        {
+          "name": "discount_codes_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (code)",
+          "table": "public.discount_codes",
+          "referenced_table": "",
+          "columns": [
+            "code"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.orders",
+      "type": "BASE TABLE",
+      "comment": "One row per order, from basket to parcel.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "address_id",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "discount_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "total_cents",
+          "type": "integer",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "orders_pkey",
+          "def": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+          "table": "public.orders",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "orders_state_check",
+          "type": "CHECK",
+          "def": "CHECK ((state = ANY (ARRAY['basket'::text, 'paid'::text, 'picked'::text, 'sent'::text])))",
+          "table": "public.orders",
+          "referenced_table": "",
+          "columns": [
+            "state"
+          ]
+        },
+        {
+          "name": "orders_customer_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (customer_id) REFERENCES customers(id)",
+          "table": "public.orders",
+          "referenced_table": "public.customers",
+          "columns": [
+            "customer_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "orders_address_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (address_id) REFERENCES addresses(id)",
+          "table": "public.orders",
+          "referenced_table": "public.addresses",
+          "columns": [
+            "address_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "orders_discount_code_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (discount_code) REFERENCES discount_codes(code)",
+          "table": "public.orders",
+          "referenced_table": "public.discount_codes",
+          "columns": [
+            "discount_code"
+          ],
+          "referenced_columns": [
+            "code"
+          ]
+        },
+        {
+          "name": "orders_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.orders",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.order_lines",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "price_cents",
+          "type": "integer",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_lines_pkey",
+          "def": "CREATE UNIQUE INDEX order_lines_pkey ON public.order_lines USING btree (order_id, product_id)",
+          "table": "public.order_lines",
+          "columns": [
+            "order_id",
+            "product_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "order_lines_quantity_check",
+          "type": "CHECK",
+          "def": "CHECK ((quantity \u003e 0))",
+          "table": "public.order_lines",
+          "referenced_table": "",
+          "columns": [
+            "quantity"
+          ]
+        },
+        {
+          "name": "order_lines_product_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (product_id) REFERENCES products(id)",
+          "table": "public.order_lines",
+          "referenced_table": "public.products",
+          "columns": [
+            "product_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "order_lines_order_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (order_id) REFERENCES orders(id)",
+          "table": "public.order_lines",
+          "referenced_table": "public.orders",
+          "columns": [
+            "order_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "order_lines_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (order_id, product_id)",
+          "table": "public.order_lines",
+          "referenced_table": "",
+          "columns": [
+            "order_id",
+            "product_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.payments",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "provider_ref",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "result",
+          "type": "text",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "payments_pkey",
+          "def": "CREATE UNIQUE INDEX payments_pkey ON public.payments USING btree (id)",
+          "table": "public.payments",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_provider_ref_key",
+          "def": "CREATE UNIQUE INDEX payments_provider_ref_key ON public.payments USING btree (provider_ref)",
+          "table": "public.payments",
+          "columns": [
+            "provider_ref"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "payments_order_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (order_id) REFERENCES orders(id)",
+          "table": "public.payments",
+          "referenced_table": "public.orders",
+          "columns": [
+            "order_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.payments",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_provider_ref_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (provider_ref)",
+          "table": "public.payments",
+          "referenced_table": "",
+          "columns": [
+            "provider_ref"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "table": "public.addresses",
+      "columns": [
+        "customer_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.customers",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (customer_id) REFERENCES customers(id)"
+    },
+    {
+      "table": "public.orders",
+      "columns": [
+        "customer_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.customers",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (customer_id) REFERENCES customers(id)"
+    },
+    {
+      "table": "public.orders",
+      "columns": [
+        "address_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.addresses",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (address_id) REFERENCES addresses(id)"
+    },
+    {
+      "table": "public.orders",
+      "columns": [
+        "discount_code"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.discount_codes",
+      "parent_columns": [
+        "code"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (discount_code) REFERENCES discount_codes(code)"
+    },
+    {
+      "table": "public.order_lines",
+      "columns": [
+        "product_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.products",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (product_id) REFERENCES products(id)"
+    },
+    {
+      "table": "public.order_lines",
+      "columns": [
+        "order_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.orders",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+    },
+    {
+      "table": "public.payments",
+      "columns": [
+        "order_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.orders",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+    }
+  ],
+  "driver": {
+    "name": "postgres",
+    "database_version": "PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+    "meta": {
+      "current_schema": "public",
+      "search_paths": [
+        "postgres",
+        "public"
+      ],
+      "dict": {
+        "Functions": "Stored procedures and functions"
+      }
+    }
+  }
+}

@@ -1,0 +1,324 @@
+{
+ "capabilities": {
+  "1.1": {
+   "name": "Catalogue",
+   "parent": "attract",
+   "part": true,
+   "requirements": [
+    "REQ-CAT-1"
+   ],
+   "skip": "",
+   "state": "written",
+   "tests": [
+    0
+   ]
+  },
+  "1.2": {
+   "name": "Promotions",
+   "parent": "attract",
+   "part": true,
+   "requirements": [
+    "REQ-CAT-2"
+   ],
+   "skip": "Promotions are not in the first release",
+   "state": "none",
+   "tests": []
+  },
+  "2.1": {
+   "name": "Basket",
+   "parent": "order",
+   "part": true,
+   "requirements": [
+    "REQ-ORD-1"
+   ],
+   "skip": "",
+   "state": "written",
+   "tests": [
+    1
+   ]
+  },
+  "2.2": {
+   "name": "Payment",
+   "parent": "order",
+   "part": true,
+   "requirements": [
+    "REQ-ORD-2"
+   ],
+   "skip": "",
+   "state": "written",
+   "tests": [
+    2
+   ]
+  },
+  "3.1": {
+   "name": "Picking list",
+   "parent": "fulfil",
+   "part": true,
+   "requirements": [
+    "REQ-FUL-1"
+   ],
+   "skip": "Checked by hand until the staff screen exists",
+   "state": "none",
+   "tests": []
+  },
+  "3.2": {
+   "name": "Courier booking",
+   "parent": "fulfil",
+   "part": true,
+   "requirements": [
+    "REQ-FUL-2",
+    "REQ-FUL-3",
+    "REQ-FUL-4"
+   ],
+   "skip": "",
+   "state": "none",
+   "tests": []
+  },
+  "4.1": {
+   "name": "Build and deploy",
+   "parent": "run",
+   "part": true,
+   "requirements": [],
+   "skip": "Checked by the deploy pipeline, not by a requirement",
+   "state": "none",
+   "tests": []
+  },
+  "attract": {
+   "name": "Attract buyers",
+   "parent": null,
+   "part": false,
+   "requirements": [],
+   "skip": "",
+   "state": "written",
+   "tests": [
+    0
+   ]
+  },
+  "fulfil": {
+   "name": "Fulfil orders",
+   "parent": null,
+   "part": false,
+   "requirements": [],
+   "skip": "",
+   "state": "none",
+   "tests": []
+  },
+  "order": {
+   "name": "Take orders",
+   "parent": null,
+   "part": false,
+   "requirements": [],
+   "skip": "",
+   "state": "written",
+   "tests": [
+    1,
+    2
+   ]
+  },
+  "run": {
+   "name": "Run the platform",
+   "parent": null,
+   "part": false,
+   "requirements": [],
+   "skip": "Checked by the deploy pipeline, not by a requirement",
+   "state": "none",
+   "tests": []
+  }
+ },
+ "pages": {
+  "capabilities": "../capabilities/index.html",
+  "journeys": "../journeys/index.html"
+ },
+ "requirements": {
+  "REQ-CAT-1": {
+   "cap": "1.1",
+   "skip": "",
+   "state": "written",
+   "steps": [
+    "buyer.browse"
+   ],
+   "tests": [
+    0
+   ],
+   "text": "A buyer can find a product in the catalogue."
+  },
+  "REQ-CAT-2": {
+   "cap": "1.2",
+   "skip": "Promotions are not in the first release",
+   "state": "none",
+   "steps": [],
+   "tests": [],
+   "text": "A discount code lowers the total."
+  },
+  "REQ-FUL-1": {
+   "cap": "3.1",
+   "skip": "Checked by hand until the staff screen exists",
+   "state": "none",
+   "steps": [],
+   "tests": [],
+   "text": "Staff can print a picking list for paid orders."
+  },
+  "REQ-FUL-2": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [],
+   "tests": [],
+   "text": "Staff can book a courier for a packed order."
+  },
+  "REQ-FUL-3": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [
+    "buyer.track"
+   ],
+   "tests": [],
+   "text": "A buyer can follow their parcel."
+  },
+  "REQ-FUL-4": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [
+    "buyer.return"
+   ],
+   "tests": [],
+   "text": "A buyer can ask to return an item."
+  },
+  "REQ-ORD-1": {
+   "cap": "2.1",
+   "skip": "",
+   "state": "written",
+   "steps": [
+    "buyer.basket"
+   ],
+   "tests": [
+    1
+   ],
+   "text": "The basket shows each item and the total."
+  },
+  "REQ-ORD-2": {
+   "cap": "2.2",
+   "skip": "",
+   "state": "written",
+   "steps": [
+    "buyer.pay",
+    "buyer.confirm"
+   ],
+   "tests": [
+    2
+   ],
+   "text": "An order is paid before it is picked."
+  }
+ },
+ "steps": {
+  "buyer.basket": {
+   "caps": [
+    "2.1"
+   ],
+   "name": "Check the basket",
+   "requirements": [
+    "REQ-ORD-1"
+   ],
+   "state": "written",
+   "tests": [
+    1
+   ]
+  },
+  "buyer.browse": {
+   "caps": [
+    "1.1"
+   ],
+   "name": "Browse the catalogue",
+   "requirements": [
+    "REQ-CAT-1"
+   ],
+   "state": "written",
+   "tests": [
+    0
+   ]
+  },
+  "buyer.confirm": {
+   "caps": [
+    "2.2"
+   ],
+   "name": "Get confirmation",
+   "requirements": [
+    "REQ-ORD-2"
+   ],
+   "state": "written",
+   "tests": [
+    2
+   ]
+  },
+  "buyer.pay": {
+   "caps": [
+    "2.2"
+   ],
+   "name": "Pay",
+   "requirements": [
+    "REQ-ORD-2"
+   ],
+   "state": "written",
+   "tests": [
+    2
+   ]
+  },
+  "buyer.return": {
+   "caps": [
+    "3.2"
+   ],
+   "name": "Return an item",
+   "requirements": [
+    "REQ-FUL-4"
+   ],
+   "state": "none",
+   "tests": []
+  },
+  "buyer.track": {
+   "caps": [
+    "3.2"
+   ],
+   "name": "Track the parcel",
+   "requirements": [
+    "REQ-FUL-3"
+   ],
+   "state": "none",
+   "tests": []
+  }
+ },
+ "tests": [
+  {
+   "file": "tests/buyer.spec.ts",
+   "line": 5,
+   "state": "written",
+   "tags": [
+    "@journey:buyer.browse",
+    "@req:REQ-CAT-1"
+   ],
+   "title": "browses the catalogue"
+  },
+  {
+   "file": "tests/buyer.spec.ts",
+   "line": 10,
+   "state": "written",
+   "tags": [
+    "@journey:buyer.basket",
+    "@req:REQ-ORD-1"
+   ],
+   "title": "checks the basket"
+  },
+  {
+   "file": "tests/buyer.spec.ts",
+   "line": 15,
+   "state": "written",
+   "tags": [
+    "@journey:buyer.confirm",
+    "@journey:buyer.pay",
+    "@req:REQ-ORD-2"
+   ],
+   "title": "pays and gets a confirmation @journey:buyer.pay @journey:buyer.confirm @req:REQ-ORD-2"
+  }
+ ]
+}

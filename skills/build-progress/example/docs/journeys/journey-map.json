@@ -1,0 +1,101 @@
+{
+ "project": "Example shop",
+ "as_of": "2027-01-02",
+ "intro": "A made-up online shop, to show the shape of a journey map. All data in the pictures is made up.",
+ "journeys": [
+  {
+   "id": "buyer",
+   "name": "Buyer",
+   "who": "A first-time buyer, from the first visit to the parcel.",
+   "phases": [
+    {
+     "name": "Choose",
+     "steps": [
+      {
+       "id": "browse",
+       "name": "Browse the catalogue",
+       "action": "Looks for one product.",
+       "screens": [
+        {
+         "file": "screens/catalogue.svg",
+         "caption": "Catalogue",
+         "channel": "Public website"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pay",
+     "steps": [
+      {
+       "id": "basket",
+       "name": "Check the basket",
+       "action": "Checks items and total.",
+       "screens": [
+        {
+         "file": "screens/basket.svg",
+         "caption": "Basket",
+         "channel": "Public website"
+        }
+       ]
+      },
+      {
+       "id": "pay",
+       "name": "Pay",
+       "action": "Enters payment details at the provider.",
+       "screens": [
+        {
+         "file": "screens/pay.svg",
+         "caption": "Payment",
+         "channel": "Public website"
+        }
+       ],
+       "next": [
+        {
+         "to": "confirm",
+         "when": "Paid"
+        },
+        {
+         "to": "basket",
+         "when": "Payment fails"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Receive",
+     "steps": [
+      {
+       "id": "confirm",
+       "name": "Get confirmation",
+       "action": "Sees the order number.",
+       "screens": [
+        {
+         "file": "screens/confirm.svg",
+         "caption": "Confirmation",
+         "channel": "Public website"
+        }
+       ]
+      },
+      {
+       "id": "track",
+       "name": "Track the parcel",
+       "action": "Follows the parcel with the courier.",
+       "actions": [
+        "Refresh",
+        "Contact us"
+       ]
+      },
+      {
+       "id": "return",
+       "name": "Return an item",
+       "action": "Asks to send an item back."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

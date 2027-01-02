@@ -11,5 +11,6 @@ These skills are original text. They were designed after reading public work on 
 - The C4 model: Simon Brown, https://c4model.com/.
 - Process and journey diagrams (ideas and standards only; no skill, text or code copied): swimlane (cross-functional) flowcharts, with one lane per actor; the BPMN 2.0 standard from the Object Management Group (start and end events, decisions with labelled branches, hand-offs between lanes); user journey maps (stages, touchpoints, goals, pain points, feelings); and state machines (statuses, allowed transitions, initial and final states). The wording, the model format, the layout and the checks are original.
 - Business capability maps and screenshot journey maps (general practice only; no skill, text or code copied): layered capability maps from business architecture, and user journey maps with phases, touchpoints and open points. The wording, model format, layout and checks are original.
+- Database drill-down: architecture-docs reads the JSON that tbls writes (k1LoW/tbls, MIT; licence file read 2027-01-02). tbls is an optional tool you install yourself; none of its code is included.
 
 If a file is ever copied from one of these, keep its copyright line and licence text beside it and list it here.

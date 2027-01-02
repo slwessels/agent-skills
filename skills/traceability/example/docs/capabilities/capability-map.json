@@ -1,0 +1,200 @@
+{
+ "project": "Example shop",
+ "as_of": "2027-01-02",
+ "intro": "A made-up online shop, to show the shape of a capability map.",
+ "layers": [
+  {
+   "name": "Customer",
+   "capabilities": [
+    {
+     "id": "attract",
+     "name": "Attract buyers",
+     "purpose": "Buyers find a product and see what it costs.",
+     "parts": [
+      {
+       "id": "1.1",
+       "name": "Catalogue",
+       "does": "Lists and searches products with their details.",
+       "detail": [
+        {
+         "name": "Product list",
+         "text": "Every product on sale, with price and picture."
+        },
+        {
+         "name": "Search",
+         "text": "Finds products by the words typed."
+        }
+       ],
+       "screens": [
+        {
+         "file": "screens/catalogue.svg",
+         "caption": "Catalogue (made up)",
+         "step": "buyer.browse"
+        }
+       ]
+      },
+      {
+       "id": "1.2",
+       "name": "Promotions",
+       "does": "Takes discount codes off the total.",
+       "detail": [
+        {
+         "name": "Discount codes",
+         "text": "A code takes an amount off the total."
+        },
+        {
+         "name": "Validity",
+         "text": "A code works between its start and end date."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Core",
+   "capabilities": [
+    {
+     "id": "order",
+     "name": "Take orders",
+     "purpose": "A buyer fills a basket and pays.",
+     "flow": [
+      {
+       "name": "Fill the basket",
+       "part": "2.1"
+      },
+      {
+       "name": "Pay",
+       "part": "2.2"
+      }
+     ],
+     "parts": [
+      {
+       "id": "2.1",
+       "name": "Basket",
+       "does": "Lets a buyer add, change and remove items and see the total.",
+       "detail": [
+        {
+         "name": "Change items",
+         "text": "Add, change the number or remove."
+        },
+        {
+         "name": "Total",
+         "text": "Shows the sum and any discount."
+        }
+       ],
+       "screens": [
+        {
+         "file": "screens/basket.svg",
+         "caption": "Basket (made up)",
+         "step": "buyer.basket"
+        }
+       ]
+      },
+      {
+       "id": "2.2",
+       "name": "Payment",
+       "does": "Takes the money through a payment provider.",
+       "detail": [
+        {
+         "name": "Card payment",
+         "text": "The payment provider takes the card details."
+        },
+        {
+         "name": "Confirmation",
+         "text": "The buyer sees the order number."
+        }
+       ],
+       "screens": [
+        {
+         "file": "screens/pay.svg",
+         "caption": "Payment (made up)",
+         "step": "buyer.pay"
+        },
+        {
+         "file": "screens/confirm.svg",
+         "caption": "Order confirmation (made up)",
+         "step": "buyer.confirm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fulfil",
+     "name": "Fulfil orders",
+     "purpose": "Paid orders are picked and sent.",
+     "parts": [
+      {
+       "id": "3.1",
+       "name": "Picking list",
+       "does": "Gives staff the items to collect for paid orders.",
+       "detail": [
+        {
+         "name": "Paid orders",
+         "text": "Only paid orders reach the list."
+        },
+        {
+         "name": "Per shelf",
+         "text": "Items are grouped by where they are stored."
+        }
+       ]
+      },
+      {
+       "id": "3.2",
+       "name": "Courier booking",
+       "does": "Books a courier for each packed order.",
+       "detail": [
+        {
+         "name": "Booking",
+         "text": "One parcel per packed order."
+        },
+        {
+         "name": "Tracking",
+         "text": "The courier's number is kept on the order."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Support",
+   "capabilities": [
+    {
+     "id": "run",
+     "name": "Run the platform",
+     "purpose": "The team releases changes safely.",
+     "parts": [
+      {
+       "id": "4.1",
+       "name": "Build and deploy",
+       "does": "Tests and releases each change.",
+       "detail": [
+        {
+         "name": "Tests",
+         "text": "A change that fails a test is not released."
+        },
+        {
+         "name": "Release",
+         "text": "One step puts the new version live."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "capability": "order",
+   "text": "An order is paid before it is picked."
+  }
+ ],
+ "notes": [
+  "All names and data here are made up."
+ ]
+}

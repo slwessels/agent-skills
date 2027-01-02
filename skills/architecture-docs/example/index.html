@@ -1,129 +1,297 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Architecture of Example web shop</title>
-<style>
-:root{--bg:#fff;--fg:#1a1a1a;--dim:#5a6270;--line:#8a93a0;--card:#f6f8fa;--bd:#d0d7de;--person:#08427b;--sys:#1168bd;--cont:#438dd5;--comp:#85bbf0;--ext:#8c8c8c;--store:#438dd5;--accent:#e8590c;--accent-ink:#111;--sys-ink:#fff;--sys-link:var(--sys)}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--dim:#9aa4b2;--line:#7d8590;--card:#161b22;--bd:#30363d}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bd);display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
-h1{font-size:1.05rem;margin:0}nav.crumbs{font-size:.95rem}nav.crumbs a{color:var(--sys-link);text-decoration:none}nav.crumbs a:hover{text-decoration:underline}
-nav.crumbs span.sep{color:var(--dim);margin:0 .35rem}
-.tabs{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}.tabs a{border:1px solid var(--bd);border-radius:6px;padding:.15rem .6rem;color:var(--fg);text-decoration:none;font-size:.85rem}
-.tabs a[aria-current=true]{background:var(--sys);color:var(--sys-ink);border-color:var(--sys)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;padding:1rem 1.2rem}
-@media (max-width:900px){main{grid-template-columns:1fr}}
-.stage{border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:.5rem;overflow:auto}
-svg{width:100%;height:auto;display:block}
-.node{cursor:pointer}.node:focus{outline:none}.node:focus rect,.node:focus-visible rect{stroke:var(--accent);stroke-width:4}
-.node rect{stroke-width:2;transition:filter .1s}.node:hover rect{filter:brightness(1.12)}
-.node text{fill:#fff;pointer-events:none}.node .t{font-weight:700;font-size:15px}.node .s{font-size:12px;opacity:.92}
-.node.sel rect{stroke:var(--accent);stroke-width:4}
-.drill .badge{fill:#fff;stroke:none}.drill .bt{fill:#0b2a4a;font-size:11px;font-weight:700}
-.edge{stroke:var(--line);stroke-width:1.8;fill:none}.arrow{fill:var(--line)}.elabel rect{fill:var(--card);stroke:var(--bd)}.elabel text{fill:var(--fg);font-size:12px}
-aside{border:1px solid var(--bd);border-radius:8px;padding:1rem;background:var(--card);align-self:start}
-aside h2{margin:.1rem 0 .3rem;font-size:1.05rem}aside .kind{color:var(--dim);font-size:.85rem;margin:0 0 .6rem}
-aside .go{display:inline-block;margin:.5rem 0;padding:.35rem .8rem;border-radius:6px;background:var(--sys);color:var(--sys-ink);text-decoration:none;font-weight:600}
-aside h3{font-size:.9rem;margin:.9rem 0 .2rem}aside ul{margin:.2rem 0 .2rem 1.1rem;padding:0;font-size:.9rem}
-.hint{color:var(--dim);font-size:.88rem}
-.legend{display:flex;gap:1rem;flex-wrap:wrap;margin:.6rem 0 0;font-size:.82rem;color:var(--dim)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
-footer{padding:0 1.2rem 1.2rem;color:var(--dim);font-size:.85rem}
-header.brand{background:var(--brand);color:var(--brand-ink)}header.brand a,header.brand nav.crumbs a,header.brand .sep{color:inherit}
-header.brand .tabs a{color:inherit;border-color:currentColor}header.brand .tabs a[aria-current=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-header img.logo{height:28px;align-self:center}
-.about{flex-basis:100%;margin:0;font-size:.9rem;opacity:.85}
-.kpis{display:flex;gap:1.4rem;flex-wrap:wrap;flex-basis:100%}.kpis b{display:block;font-size:1.4rem;line-height:1.1}.kpis span{font-size:.8rem;opacity:.85}
-.node .barbg{fill:rgba(0,0,0,.28);stroke:none}.node .barfg{fill:#8ce99a;stroke:none}.node .bar-t{font-size:10px;font-weight:700}
-.node.planned>rect:first-of-type{stroke-dasharray:7 5;stroke:var(--accent);opacity:.72}
-.meter{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.meter span{display:block;height:100%;background:var(--accent)}
-.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
-.shot{all:unset;cursor:zoom-in;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--bg)}.shot:focus-visible{outline:3px solid var(--accent)}
-.shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}.shot span{display:block;font-size:.75rem;padding:.2rem .4rem}
-dialog{border:0;border-radius:8px;padding:.6rem;max-width:min(1200px,96vw);max-height:94vh;background:var(--bg);color:var(--fg)}
-dialog::backdrop{background:rgba(0,0,0,.8)}dialog img{display:block;max-width:100%;margin-top:.5rem}
-
-</style></head><body>
-<header><h1>Example web shop</h1><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-<div class="tabs" id="tabs" role="tablist" aria-label="Levels"></div><p class="about">A made-up online shop. Built shows the share of each part&#x27;s steps that have tested code.</p></header>
-<main><section><div class="stage"><svg id="svg" role="img" aria-label="Architecture diagram"></svg>
-<noscript><p class="hint">This page draws its diagram with a script. README.md next to it has the same facts as text.</p></noscript></div>
-<div class="legend"><span><i style="background:var(--person)"></i>Person</span><span><i style="background:var(--sys)"></i>System</span><span><i style="background:var(--cont)"></i>Container</span><span><i style="background:var(--comp)"></i>Component</span><span><i style="background:var(--ext)"></i>External</span><span><b style="color:var(--sys)">&#9656;</b> opens the next level</span></div></section>
-<aside id="panel" aria-live="polite"></aside></main>
-<dialog id="lb"><form method="dialog"><button autofocus>Close</button> <span id="lbt"></span></form><img id="lbi" alt=""></dialog>
-<footer>Made from architecture.json by gen_arch.py. Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09. Nothing is loaded from outside this file.</footer>
-<script type="application/json" id="data">{"project":"Example web shop","depth":4,"last":{"commit":"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678","date":"2026-12-09"},"order":["context","containers","api-parts","orders-code"],"levels":{"context":{"title":"System context","level":1,"parent":null,"w":858,"h":572,"nodes":[{"id":"courier","k":"external","x":110,"y":436,"w":150,"h":64,"t":["Courier"],"s":["External system"],"name":"Courier","type":"External system","d":"Collects parcels. [UNVERIFIED] The link to the courier was not found in the code.","srcs":["docs/staff.md"]},{"id":"customer","k":"person","x":231,"y":72,"w":150,"h":64,"t":["Customer"],"s":["Person"],"name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"mail","k":"external","x":348,"y":436,"w":150,"h":64,"t":["Email service"],"s":["External system"],"name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"pay","k":"external","x":586,"y":436,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"shop","k":"system","x":350,"y":232,"w":150,"h":84,"t":["Web shop"],"s":["Software system"],"name":"Web shop","type":"Software system","d":"Sells products online: catalogue, orders, payments and emails.","srcs":["README.md","src/"],"to":"containers"},{"id":"staff","k":"person","x":469,"y":72,"w":150,"h":64,"t":["Shop staff"],"s":["Person"],"name":"Shop staff","type":"Person","d":"Keeps products and stock up to date.","srcs":["docs/staff.md"]}],"edges":[{"a":"customer","b":"shop","l":"browses, orders","p":[[361,136],[361,232]],"lb":[309,174,105,20]},{"a":"staff","b":"shop","l":"manages stock","p":[[480,136],[480,232]],"lb":[430,174,100,20]},{"a":"shop","b":"pay","l":"takes payments","p":[[500,291],[574,291],[574,455],[586,455]],"lb":[522,363,104,20]},{"a":"shop","b":"mail","l":"sends emails","p":[[422,316],[422,436]],"lb":[378,366,89,20]},{"a":"shop","b":"courier","l":"books deliveries","p":[[350,291],[215,291],[215,436]],"lb":[229,281,106,20]}]},"containers":{"title":"Containers","level":2,"parent":"context","w":666,"h":1106,"nodes":[{"id":"api","k":"container","x":168,"y":382,"w":150,"h":100,"t":["Shop API"],"s":["Python service"],"name":"Shop API","type":"Python service","d":"Catalogue, orders and payments behind one interface.","srcs":["src/api/main.py"],"to":"api-parts","built":60},{"id":"customer","k":"person","x":308,"y":72,"w":150,"h":64,"t":["Customer"],"s":["Person"],"name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"db","k":"store","x":238,"y":810,"w":150,"h":64,"t":["Shop database"],"s":["SQL database"],"name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"]},{"id":"mail","k":"external","x":360,"y":970,"w":150,"h":64,"t":["Email service"],"s":["External system"],"name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"pay","k":"external","x":110,"y":970,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"search","k":"container","x":406,"y":393,"w":150,"h":78,"t":["Search service"],"s":["Planned service"],"name":"Search service","type":"Planned service","d":"Will let buyers search the catalogue.","srcs":["docs/plans/search.md"],"built":0,"planned":true},{"id":"web","k":"container","x":308,"y":208,"w":150,"h":78,"t":["Web app"],"s":["Browser app"],"name":"Web app","type":"Browser app","d":"The pages the customer sees.","srcs":["src/web/"],"built":80,"open":["Which payment provider do we use?"],"screens":[{"file":"screens/catalogue.svg","caption":"Catalogue page (made up)"}]},{"id":"worker","k":"container","x":248,"y":602,"w":176,"h":64,"t":["Background worker"],"s":["Python process"],"name":"Background worker","type":"Python process","d":"Sends emails and other slow jobs from a queue.","srcs":["src/worker/main.py"]}],"edges":[{"a":"customer","b":"web","l":"browses shop","p":[[380,136],[380,208]],"lb":[334,162,93,20]},{"a":"web","b":"api","l":"calls","p":[[353,286],[353,412],[318,412]],"lb":[322,402,41,20]},{"a":"api","b":"db","l":"reads, writes","p":[[213,482],[213,829],[238,829]],"lb":[117,645,88,20]},{"a":"api","b":"pay","l":"takes payments","p":[[228,482],[228,970]],"lb":[176,880,104,20]},{"a":"api","b":"worker","l":"queues jobs","p":[[284,482],[284,602]],"lb":[243,532,82,20]},{"a":"worker","b":"db","l":"reads, writes","p":[[320,666],[320,810]],"lb":[276,728,88,20]},{"a":"worker","b":"mail","l":"sends emails","p":[[396,666],[396,970]],"lb":[352,784,89,20]},{"a":"web","b":"search","l":"will search","p":[[430,286],[430,393]],"lb":[392,329,76,20]}]},"api-parts":{"title":"Shop API parts","level":3,"parent":"containers","w":669,"h":916,"nodes":[{"id":"catalogue","k":"component","x":110,"y":242,"w":150,"h":64,"t":["Catalogue"],"s":["Product search"],"name":"Catalogue","type":"Product search","d":"Lists and searches products.","srcs":["src/api/catalogue.py"]},{"id":"db","k":"store","x":213,"y":644,"w":150,"h":64,"t":["Shop database"],"s":["SQL database"],"name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"]},{"id":"orders","k":"component","x":348,"y":232,"w":150,"h":84,"t":["Orders"],"s":["Order rules"],"name":"Orders","type":"Order rules","d":"Creates orders and checks stock.","srcs":["src/api/orders.py"],"to":"orders-code"},{"id":"pay","k":"external","x":159,"y":780,"w":162,"h":64,"t":["Payment provider"],"s":["External system"],"name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"payments","k":"component","x":171,"y":460,"w":150,"h":64,"t":["Payments"],"s":["Payment client"],"name":"Payments","type":"Payment client","d":"Starts and confirms card payments.","srcs":["src/api/payments.py"]},{"id":"queue","k":"component","x":409,"y":460,"w":150,"h":64,"t":["Job queue"],"s":["Queue client"],"name":"Job queue","type":"Queue client","d":"Hands slow work to the background worker.","srcs":["src/api/queue.py"]},{"id":"router","k":"component","x":229,"y":72,"w":150,"h":64,"t":["Request router"],"s":["URL routes"],"name":"Request router","type":"URL routes","d":"Maps each request to a handler.","srcs":["src/api/main.py"]}],"edges":[{"a":"router","b":"catalogue","l":"routes searches","p":[[240,136],[240,242]],"lb":[188,179,104,20]},{"a":"router","b":"orders","l":"routes orders","p":[[359,136],[359,232]],"lb":[315,174,88,20]},{"a":"orders","b":"payments","l":"starts payment","p":[[393,316],[393,479],[321,479]],"lb":[344,387,99,20]},{"a":"orders","b":"queue","l":"queues emails","p":[[456,316],[456,460]],"lb":[408,362,96,20]},{"a":"orders","b":"db","l":"saves orders","p":[[348,291],[326,291],[326,620],[318,620],[318,644]],"lb":[283,433,86,20]},{"a":"catalogue","b":"db","l":"reads products","p":[[155,306],[155,663],[213,663]],"lb":[107,432,97,20]},{"a":"payments","b":"pay","l":"charges cards","p":[[195,524],[195,780]],"lb":[149,714,93,20]}]},"orders-code":{"title":"Orders code","level":4,"parent":"api-parts","w":1084,"h":416,"nodes":[{"id":"charge","k":"component","x":110,"y":280,"w":150,"h":64,"t":["start_payment()"],"s":["Python function"],"name":"start_payment()","type":"Python function","d":"Asks the payment module to charge the card.","srcs":["src/api/payments.py"]},{"id":"mail","k":"component","x":348,"y":280,"w":150,"h":64,"t":["queue_receipt()"],"s":["Python function"],"name":"queue_receipt()","type":"Python function","d":"Puts a receipt email on the job queue.","srcs":["src/api/queue.py"]},{"id":"place","k":"component","x":467,"y":72,"w":150,"h":64,"t":["place_order()"],"s":["Python function"],"name":"place_order()","type":"Python function","d":"Entry point: checks the basket, then runs the steps below.","srcs":["src/api/orders.py"]},{"id":"save","k":"component","x":586,"y":280,"w":150,"h":64,"t":["save_order()"],"s":["Python function"],"name":"save_order()","type":"Python function","d":"Writes the order to the database.","srcs":["src/api/models.py"]},{"id":"stock","k":"component","x":824,"y":280,"w":150,"h":64,"t":["check_stock()"],"s":["Python function"],"name":"check_stock()","type":"Python function","d":"Refuses the order if an item is out of stock.","srcs":["src/api/orders.py"]}],"edges":[{"a":"place","b":"stock","l":"checks stock","p":[[617,117],[869,117],[869,280]],"lb":[699,107,89,20]},{"a":"place","b":"charge","l":"starts payment","p":[[467,117],[215,117],[215,280]],"lb":[292,107,99,20]},{"a":"place","b":"save","l":"saves order","p":[[597,136],[597,280]],"lb":[557,198,80,20]},{"a":"place","b":"mail","l":"queues receipt","p":[[478,136],[478,280]],"lb":[430,198,97,20]}]}}}</script>
-<script type="application/json" id="screens">{"screens/catalogue.svg":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjQwIDQwMCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSwgc2Fucy1zZXJpZiI+CjxyZWN0IHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjZjZmOGZhIi8+PHJlY3Qgd2lkdGg9IjY0MCIgaGVpZ2h0PSI1NiIgZmlsbD0iIzExNjhiZCIvPgo8dGV4dCB4PSIyNCIgeT0iMzYiIGZpbGw9IiNmZmYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI3MDAiPkV4YW1wbGUgc2hvcDwvdGV4dD4KPGcgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjZDBkN2RlIj48cmVjdCB4PSIyNCIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjxyZWN0IHg9IjIyOCIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjxyZWN0IHg9IjQzMiIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjwvZz4KPGcgZmlsbD0iIzg1YmJmMCI+PHJlY3QgeD0iNDAiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48cmVjdCB4PSIyNDQiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48cmVjdCB4PSI0NDgiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48L2c+CjxnIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiPjx0ZXh0IHg9IjQwIiB5PSIyNDQiPkJsdWUgbXVnPC90ZXh0Pjx0ZXh0IHg9IjI0NCIgeT0iMjQ0Ij5Ob3RlYm9vazwvdGV4dD48dGV4dCB4PSI0NDgiIHk9IjI0NCI+RGVzayBsYW1wPC90ZXh0PjwvZz4KPGcgZmlsbD0iI2U4NTkwYyI+PHJlY3QgeD0iNDAiIHk9IjI2MCIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjI4IiByeD0iNiIvPjxyZWN0IHg9IjI0NCIgeT0iMjYwIiB3aWR0aD0iOTYiIGhlaWdodD0iMjgiIHJ4PSI2Ii8+PHJlY3QgeD0iNDQ4IiB5PSIyNjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyOCIgcng9IjYiLz48L2c+CjxnIGZpbGw9IiNmZmYiIGZvbnQtc2l6ZT0iMTIiPjx0ZXh0IHg9IjU4IiB5PSIyNzkiPkFkZCB0byBjYXJ0PC90ZXh0Pjx0ZXh0IHg9IjI2MiIgeT0iMjc5Ij5BZGQgdG8gY2FydDwvdGV4dD48dGV4dCB4PSI0NjYiIHk9IjI3OSI+QWRkIHRvIGNhcnQ8L3RleHQ+PC9nPgo8dGV4dCB4PSIyNCIgeT0iMzYwIiBmaWxsPSIjNWE2MjcwIiBmb250LXNpemU9IjEzIj5NYWRlLXVwIHNjcmVlbiBmb3IgdGhlIGV4YW1wbGU8L3RleHQ+Cjwvc3ZnPgo="}</script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Example web shop architecture</title><style>:root{color-scheme:light;--bg:#f5f7fb;--panel:#ffffff;--ink:#0b1330;--muted:#545a6e;--line:#d8d9de;--link:#1456c8;--brand:#0b1a45;--brand-ink:#ffffff;--accent:#ffb224;--accent-ink:#111111;--deep:#0b1a45;--deep-ink:#ffffff;--deep-card:#1a2850;--deep-line:#414c6e;--deep-muted:#c2c6d0;--hl:#ffb224;--edge:#6d7183;--mark:#bf861b;--bar:#0f3580;--soft:#fff4e0;--head:#0b1a45;--bar-ink:#ffffff;--person:#1b4fb8;--person-ink:#ffffff;--person-edge:#1b4fb8;--system:#0b1a45;--system-ink:#ffffff;--system-edge:#0b1a45;--container:#0d356f;--container-ink:#ffffff;--container-edge:#0d356f;--component:#fff1d8;--component-ink:#111111;--component-edge:#bf861b;--external:#6b7090;--external-ink:#ffffff;--external-edge:#6b7090;--store:#0d4d5c;--store-ink:#ffffff;--store-edge:#0d4d5c;--group:#fff1d8;--group-ink:#111111;--group-edge:#bf861b;--table:#0d4d5c;--table-ink:#ffffff;--table-edge:#0d4d5c}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:4.2rem}
+body{margin:0;font:15px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);overflow-wrap:break-word}
+a{color:var(--link)}button{font:inherit;color:inherit}h1,h2,h3,h4{line-height:1.2}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+header{background:var(--deep);color:var(--deep-ink);padding:2rem 4vw 1.5rem;border-bottom:4px solid var(--accent)}
+header a{color:var(--hl)}header img.logo{height:34px;display:block;margin-bottom:.7rem}
+.kicker{color:var(--hl);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(1.6rem,3.6vw,2.2rem);margin:.3rem 0 .5rem}header p{max-width:80ch;margin:.3rem 0;color:var(--deep-muted)}
+.kpis{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.1rem}.kpis:empty{display:none}
+.kpis div{background:var(--deep-card);border:1px solid var(--deep-line);border-radius:14px;padding:.6rem 1.1rem;font-size:.82rem;color:var(--deep-muted)}
+.kpis b{display:block;font-size:1.7rem;line-height:1.15;color:var(--hl);font-variant-numeric:tabular-nums}
+nav.bar{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-ink);padding:.45rem 4vw;display:flex;gap:.4rem;flex-wrap:nowrap;align-items:center;overflow-x:auto}
+nav.bar a,nav.bar button{flex:none;background:transparent;color:var(--bar-ink);border:1px solid transparent;border-radius:8px;padding:.4rem .75rem;min-height:40px;display:inline-flex;align-items:center;cursor:pointer;font-weight:600;font-size:.88rem;text-decoration:none;white-space:nowrap}
+nav.bar a:hover,nav.bar button:hover{border-color:var(--bar-ink)}
+nav.bar [aria-pressed=true],nav.bar [aria-current]{background:var(--accent);color:var(--accent-ink)}
+main{padding:1rem 4vw 3rem;max-width:1600px;margin:0 auto}main h2{font-size:1.4rem;margin:1.6rem 0 .7rem}
+footer{padding:1rem 4vw 2rem;color:var(--muted);font-size:.85rem}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:.55rem .75rem;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-size:.88rem}
+th{background:var(--head);color:var(--hl);border:0;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+tr:target td{background:var(--soft)}code{font-size:.85em;overflow-wrap:anywhere}
+.chips{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center}.chip{display:inline-block;font-size:.72rem;font-weight:700;border:1px solid var(--line);border-radius:20px;padding:.1rem .55rem;text-decoration:none;color:var(--ink);background:var(--panel)}
+a.chip{color:var(--link)}a.chip:hover{border-color:var(--link)}
+.t-passed{background:#b2f2bb;color:#0b2b12;border-color:#b2f2bb}.t-failed{background:#ffc9d6;color:#4a0716;border-color:#ffc9d6}.t-written{background:var(--soft)}
+.t-planned{border-style:dashed}.t-none{border:1px dashed #d1214f;color:var(--ink)}
+.shot{all:unset;box-sizing:border-box;display:block;cursor:zoom-in;width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);color:var(--ink)}
+.shot:hover{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}.shot:focus-visible{outline:3px solid var(--mark)}
+.shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}.shot span{display:block;font-size:.74rem;padding:.25rem .5rem;line-height:1.3}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(3,5,14,.92);display:flex;flex-direction:column;padding:10px;gap:8px}#lb[hidden]{display:none}
+#lb .lbbar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;color:#fff;max-width:1200px;width:100%;margin:0 auto}
+#lb .lbt{flex:1 1 100%;font-size:.9rem}#lb button{background:#fff;color:#0b1330;border:0;border-radius:8px;padding:.4rem .9rem;min-height:40px;font-weight:700;cursor:pointer}
+#lb button:disabled{opacity:.4;cursor:default}#lbx{margin-left:auto}
+#lb .lbs{flex:1;overflow:auto;max-width:1200px;width:100%;margin:0 auto}#lb img{display:block;max-width:100%;margin:0 auto;border-radius:8px}
+body.lbopen{overflow:hidden}
+nav.maps{position:sticky;top:0;z-index:6;background:var(--deep);color:var(--deep-ink);padding:.3rem 4vw;display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--deep-line)}
+nav.maps a,nav.maps span{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:.3rem .7rem;border-radius:8px;border:1px solid var(--deep-line);color:var(--deep-ink);font-weight:700;font-size:.84rem;text-decoration:none;white-space:nowrap}
+nav.maps a:hover{border-color:var(--hl)}nav.maps [aria-current]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mapped nav.bar{top:49px}html.mapped{scroll-padding-top:7.4rem}
+@media(max-width:640px){nav.maps{padding:.3rem 2vw;gap:.2rem}nav.maps a,nav.maps span{padding:.3rem .45rem;font-size:.76rem}.table table{min-width:540px}header{padding:1.3rem 4vw 1.1rem}.kpis div{padding:.4rem .7rem}.kpis b{font-size:1.25rem}main{padding:.7rem 3vw 2rem}th,td{padding:.45rem .5rem}}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.1rem;align-items:start}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:4.2rem}
+.stage .title{padding:.8rem 1rem 0}.stage .title h2{margin:0;font-size:1.3rem}.stage .title p{margin:.2rem 0 0;color:var(--muted);font-size:.88rem}
+#dia{padding:.5rem}#dia svg{display:block;width:100%;height:auto}
+.zoomout{transition:transform .3s ease-in,opacity .3s ease-in}.zoomin{animation:zin .3s ease-out}
+@keyframes zin{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.zoomin{animation:none}}
+svg .node{cursor:pointer;outline:none}svg .node .box{stroke-width:2}svg .node.go:hover .box{stroke-width:4;stroke:var(--mark)}
+svg .node:hover .box{filter:brightness(1.08)}svg .node:focus-visible .box,svg .node.sel .box{stroke:var(--mark);stroke-width:4}
+svg .edge{fill:none;stroke:var(--edge);stroke-width:1.6}svg .elab{font-size:11.5px;fill:var(--ink)}svg .elabbg{fill:var(--panel);stroke:var(--line)}
+aside{display:flex;flex-direction:column;gap:.8rem}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;padding:.75rem .9rem}
+.card h3{margin:0 0 .35rem;font-size:1rem}.card h4{margin:.7rem 0 .25rem;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card p{margin:.25rem 0;font-size:.88rem}.card ul{margin:.2rem 0;padding-left:1.1rem;font-size:.84rem}.small{color:var(--muted);font-size:.82rem}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:4px;margin:.3rem 0 .5rem}
+.levels button,.levels span{font-size:.72rem;text-align:center;padding:.4rem .1rem;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);min-height:40px}
+.levels button{cursor:pointer;color:var(--ink)}.levels [aria-current]{background:var(--deep);color:var(--hl);border-color:var(--deep);font-weight:700}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .9rem;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.link{background:none;border:0;padding:.3rem 0;color:var(--link);cursor:pointer;text-align:left;text-decoration:underline}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
+.key{display:flex;flex-wrap:wrap;gap:.35rem .8rem;font-size:.78rem;color:var(--muted)}.key i{display:inline-block;width:14px;height:11px;border-radius:3px;margin-right:.3rem;border:1px solid var(--line)}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:.7rem;padding:0 .7rem .7rem;align-items:start}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;min-width:0;scroll-margin-top:7.5rem}.tcard.sel{border-color:var(--mark);box-shadow:0 0 0 2px var(--mark)}
+.tcard h3{margin:0 0 .4rem;font-size:1rem}.tcard p{margin:.3rem 0;font-size:.85rem}.tcard th,.tcard td{padding:.3rem .45rem;font-size:.8rem}.tcard .table table{min-width:0}
+.tcard .link{padding:0}.tcard summary{cursor:pointer;font-size:.82rem;min-height:32px;padding-top:.4rem}.tcard h4{margin:.5rem 0 .2rem;font-size:.75rem}.tcard ul{margin:0;padding-left:1.1rem;font-size:.78rem}
+.key1{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 .3rem;margin-right:.3rem;font-size:.7rem;font-weight:700}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}</style></head><body><header><div class="kicker">Example web shop</div><h1>Architecture</h1><p>A made-up online shop.</p></header><nav class="bar" id="bar" aria-label="Sections"></nav><main><div class="layout"><section class="stage"><div class="title" id="vtitle" aria-live="polite"></div><div id="dia"><noscript><p>This page draws its diagram with a script. README.md next to it has the same facts as text.</p></noscript></div><div id="tables"></div></section><aside><div class="card" id="sel"></div><div class="card" id="about"></div></aside></div></main><footer>Reference as of 2026-12-09.</footer><script type="application/json" id="pictures">{"screens/catalogue.svg":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjQwIDQwMCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSwgc2Fucy1zZXJpZiI+CjxyZWN0IHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjZjZmOGZhIi8+PHJlY3Qgd2lkdGg9IjY0MCIgaGVpZ2h0PSI1NiIgZmlsbD0iIzExNjhiZCIvPgo8dGV4dCB4PSIyNCIgeT0iMzYiIGZpbGw9IiNmZmYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI3MDAiPkV4YW1wbGUgc2hvcDwvdGV4dD4KPGcgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjZDBkN2RlIj48cmVjdCB4PSIyNCIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjxyZWN0IHg9IjIyOCIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjxyZWN0IHg9IjQzMiIgeT0iODAiIHdpZHRoPSIxODQiIGhlaWdodD0iMjIwIiByeD0iOCIvPjwvZz4KPGcgZmlsbD0iIzg1YmJmMCI+PHJlY3QgeD0iNDAiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48cmVjdCB4PSIyNDQiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48cmVjdCB4PSI0NDgiIHk9Ijk2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjEyMCIgcng9IjYiLz48L2c+CjxnIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiPjx0ZXh0IHg9IjQwIiB5PSIyNDQiPkJsdWUgbXVnPC90ZXh0Pjx0ZXh0IHg9IjI0NCIgeT0iMjQ0Ij5Ob3RlYm9vazwvdGV4dD48dGV4dCB4PSI0NDgiIHk9IjI0NCI+RGVzayBsYW1wPC90ZXh0PjwvZz4KPGcgZmlsbD0iI2U4NTkwYyI+PHJlY3QgeD0iNDAiIHk9IjI2MCIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjI4IiByeD0iNiIvPjxyZWN0IHg9IjI0NCIgeT0iMjYwIiB3aWR0aD0iOTYiIGhlaWdodD0iMjgiIHJ4PSI2Ii8+PHJlY3QgeD0iNDQ4IiB5PSIyNjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyOCIgcng9IjYiLz48L2c+CjxnIGZpbGw9IiNmZmYiIGZvbnQtc2l6ZT0iMTIiPjx0ZXh0IHg9IjU4IiB5PSIyNzkiPkFkZCB0byBjYXJ0PC90ZXh0Pjx0ZXh0IHg9IjI2MiIgeT0iMjc5Ij5BZGQgdG8gY2FydDwvdGV4dD48dGV4dCB4PSI0NjYiIHk9IjI3OSI+QWRkIHRvIGNhcnQ8L3RleHQ+PC9nPgo8dGV4dCB4PSIyNCIgeT0iMzYwIiBmaWxsPSIjNWE2MjcwIiBmb250LXNpemU9IjEzIj5NYWRlLXVwIHNjcmVlbiBmb3IgdGhlIGV4YW1wbGU8L3RleHQ+Cjwvc3ZnPgo="}</script><div id="lb" hidden role="dialog" aria-modal="true" aria-label="Screenshot"><div class="lbbar"><span class="lbt" id="lbt" aria-live="polite"></span>
+<button type="button" id="lbp">&#8592; Previous</button><button type="button" id="lbn">Next &#8594;</button><button type="button" id="lbx">Close</button></div>
+<div class="lbs" id="lbs"><img id="lbi" alt=""></div></div>
 <script>
 (function(){
 "use strict";
-var D=JSON.parse(document.getElementById("data").textContent),V=D.levels;
-var SC=JSON.parse(document.getElementById("screens").textContent),INK={};
-var lb=document.getElementById("lb");
-var svg=document.getElementById("svg"),crumbs=document.getElementById("crumbs"),panel=document.getElementById("panel"),tabs=document.getElementById("tabs");
-var NS=svg.namespaceURI;
-var COL={person:"var(--person)",system:"var(--sys)",container:"var(--cont)",component:"var(--comp)",external:"var(--ext)",store:"var(--store)"};
-var KIND={person:"Person",system:"Software system",container:"Container",component:"Component",external:"External system",store:"Data store"};
+var lb=document.getElementById("lb"),img=document.getElementById("lbi"),set=[],at=0,opener=null;
+var P=JSON.parse(document.getElementById("pictures").textContent);
+window.diagramPictures=P;
+function fill(root){Array.prototype.forEach.call(root.querySelectorAll("img[data-f]"),function(i){if(!i.getAttribute("src"))i.src=P[i.getAttribute("data-f")]})}
+window.diagramFill=fill;fill(document);
+function show(i){at=Math.max(0,Math.min(set.length-1,i));var b=set[at];img.src=P[b.querySelector("img").getAttribute("data-f")];img.alt=b.getAttribute("data-c");
+ document.getElementById("lbt").textContent=b.getAttribute("data-c")+"  ("+(at+1)+" of "+set.length+")";
+ document.getElementById("lbp").disabled=at===0;document.getElementById("lbn").disabled=at===set.length-1;document.getElementById("lbs").scrollTop=0}
+function shut(){if(lb.hidden)return;lb.hidden=true;document.body.classList.remove("lbopen");if(opener&&opener.isConnected)opener.focus()}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest(".shot");if(!b)return;ev.preventDefault();opener=b;
+ var g=b.getAttribute("data-g");set=Array.prototype.filter.call(document.querySelectorAll(".shot"),function(x){return x.getAttribute("data-g")===g});
+ lb.hidden=false;document.body.classList.add("lbopen");show(set.indexOf(b));document.getElementById("lbx").focus()});
+document.getElementById("lbx").addEventListener("click",shut);
+document.getElementById("lbp").addEventListener("click",function(){show(at-1)});
+document.getElementById("lbn").addEventListener("click",function(){show(at+1)});
+lb.addEventListener("click",function(ev){if(ev.target===lb||ev.target.id==="lbs")shut()});
+window.addEventListener("hashchange",shut);
+document.addEventListener("keydown",function(ev){if(lb.hidden)return;
+ if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();shut()}
+ else if(ev.key==="ArrowLeft")show(at-1);else if(ev.key==="ArrowRight")show(at+1);
+ else if(ev.key==="Tab"){var f=Array.prototype.filter.call(lb.querySelectorAll("button"),function(b){return !b.disabled}),i=f.indexOf(document.activeElement);
+  ev.preventDefault();f[(i+(ev.shiftKey?f.length-1:1))%f.length].focus()}},true);
+})();
+</script><script type="application/json" id="data">{"project":"Example web shop","depth":4,"order":["context","containers","api-parts","web-parts","worker-parts","search-parts","db-schema","orders-code","catalogue-code","payments-code","screens-code","mailer-code","indexer-code","db-g1","db-g2","db-g3"],"levels":{"context":{"title":"System context","level":1,"parent":null,"nodes":[{"id":"customer","k":"person","name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"staff","k":"person","name":"Shop staff","type":"Person","d":"Keeps products and stock up to date.","srcs":["docs/staff.md"]},{"id":"shop","k":"system","name":"Web shop","type":"Software system","d":"Sells products online: catalogue, orders, payments and emails.","srcs":["README.md","src/"],"to":"containers"},{"id":"pay","k":"external","name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"mail","k":"external","name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"courier","k":"external","name":"Courier","type":"External system","d":"Collects parcels.","srcs":["docs/staff.md"]}],"edges":[{"a":"customer","b":"shop","l":"browses, orders"},{"a":"staff","b":"shop","l":"manages stock"},{"a":"shop","b":"pay","l":"takes payments"},{"a":"shop","b":"mail","l":"sends emails"},{"a":"shop","b":"courier","l":"books deliveries"}]},"containers":{"title":"Containers","level":2,"parent":"context","nodes":[{"id":"customer","k":"person","name":"Customer","type":"Person","d":"Browses the shop and places orders.","srcs":["README.md"]},{"id":"web","k":"container","name":"Web app","type":"Browser app","d":"The pages the customer sees.","srcs":["src/web/"],"to":"web-parts","screens":[{"file":"screens/catalogue.svg","caption":"Catalogue page (made up)"}],"caps":[{"name":"1.1","href":null,"reqs":0},{"name":"2.1","href":null,"reqs":0}]},{"id":"api","k":"container","name":"Shop API","type":"Python service","d":"Catalogue, orders and payments behind one interface.","srcs":["src/api/main.py"],"to":"api-parts","caps":[{"name":"order","href":null,"reqs":0},{"name":"fulfil","href":null,"reqs":0}]},{"id":"worker","k":"container","name":"Background worker","type":"Python process","d":"Sends emails and other slow jobs from a queue.","srcs":["src/worker/main.py"],"to":"worker-parts","caps":[{"name":"fulfil","href":null,"reqs":0}]},{"id":"db","k":"store","name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"],"to":"db-schema"},{"id":"pay","k":"external","name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]},{"id":"mail","k":"external","name":"Email service","type":"External system","d":"Sends order emails to customers.","srcs":["src/worker/mailer.py"]},{"id":"search","k":"container","name":"Search service","type":"Search index","d":"Lets buyers search the catalogue.","srcs":["docs/plans/search.md"],"to":"search-parts"}],"edges":[{"a":"customer","b":"web","l":"browses shop"},{"a":"web","b":"api","l":"calls"},{"a":"api","b":"db","l":"reads, writes"},{"a":"api","b":"pay","l":"takes payments"},{"a":"api","b":"worker","l":"queues jobs"},{"a":"worker","b":"db","l":"reads, writes"},{"a":"worker","b":"mail","l":"sends emails"},{"a":"web","b":"search","l":"searches"}]},"api-parts":{"title":"Shop API parts","level":3,"parent":"containers","nodes":[{"id":"router","k":"component","name":"Request router","type":"URL routes","d":"Maps each request to a handler.","srcs":["src/api/main.py"],"nocode":"A route table only: it maps each address to a component."},{"id":"catalogue","k":"component","name":"Catalogue","type":"Product search","d":"Lists and searches products.","srcs":["src/api/catalogue.py"],"to":"catalogue-code"},{"id":"orders","k":"component","name":"Orders","type":"Order rules","d":"Creates orders and checks stock.","srcs":["src/api/orders.py"],"to":"orders-code"},{"id":"payments","k":"component","name":"Payments","type":"Payment client","d":"Starts and confirms card payments.","srcs":["src/api/payments.py"],"to":"payments-code"},{"id":"queue","k":"component","name":"Job queue","type":"Queue client","d":"Hands slow work to the background worker.","srcs":["src/api/queue.py"],"nocode":"One call to a hosted queue; the Orders code view shows where it is used."},{"id":"db","k":"store","name":"Shop database","type":"SQL database","d":"Products, orders and customers.","srcs":["src/api/models.py"]},{"id":"pay","k":"external","name":"Payment provider","type":"External system","d":"Takes card payments for orders.","srcs":["src/api/payments.py"]}],"edges":[{"a":"router","b":"catalogue","l":"routes searches"},{"a":"router","b":"orders","l":"routes orders"},{"a":"orders","b":"payments","l":"starts payment"},{"a":"orders","b":"queue","l":"queues emails"},{"a":"orders","b":"db","l":"saves orders"},{"a":"catalogue","b":"db","l":"reads products"},{"a":"payments","b":"pay","l":"charges cards"}]},"web-parts":{"title":"Web app parts","level":3,"parent":"containers","nodes":[{"id":"screens","k":"component","name":"Shop pages","type":"Browser code","d":"The catalogue, basket and checkout pages.","srcs":["src/web/pages.js"],"to":"screens-code"},{"id":"client","k":"component","name":"API client","type":"Generated code","d":"Calls the Shop API.","srcs":["src/web/client.js"],"nocode":"Generated from the API description; nothing written by hand."}],"edges":[{"a":"screens","b":"client","l":"asks for data"}]},"worker-parts":{"title":"Worker parts","level":3,"parent":"containers","nodes":[{"id":"reader","k":"component","name":"Job reader","type":"Queue library","d":"Takes the next job off the queue.","srcs":["src/worker/main.py"],"nocode":"The queue library's own loop; nothing of ours inside."},{"id":"mailer","k":"component","name":"Mailer","type":"Python module","d":"Writes and sends order emails.","srcs":["src/worker/mailer.py"],"to":"mailer-code"}],"edges":[{"a":"reader","b":"mailer","l":"hands over jobs"}]},"search-parts":{"title":"Search service parts","level":3,"parent":"containers","nodes":[{"id":"indexer","k":"component","name":"Indexer","type":"Python module","d":"Keeps the search index up to date.","srcs":["src/search/index.py"],"to":"indexer-code"}],"edges":[]},"db-schema":{"title":"Shop database schema","level":3,"parent":"containers","nodes":[{"id":"Customers","k":"group","name":"Customers","type":"2 tables","d":"customers, addresses","srcs":["db.schema.json"],"to":"db-g1"},{"id":"Catalogue","k":"group","name":"Catalogue","type":"2 tables","d":"products, discount_codes","srcs":["db.schema.json"],"to":"db-g2"},{"id":"Orders","k":"group","name":"Orders","type":"3 tables","d":"orders, order_lines, payments","srcs":["db.schema.json"],"to":"db-g3"}],"edges":[{"a":"Orders","b":"Customers","l":"2 foreign keys"},{"a":"Orders","b":"Catalogue","l":"2 foreign keys"}]},"orders-code":{"title":"Orders code","level":4,"parent":"api-parts","nodes":[{"id":"place","k":"component","name":"place_order()","type":"Python function","d":"Entry point: checks the basket, then runs the steps below.","srcs":["src/api/orders.py"]},{"id":"stock","k":"component","name":"check_stock()","type":"Python function","d":"Refuses the order if an item is out of stock.","srcs":["src/api/orders.py"]},{"id":"charge","k":"component","name":"start_payment()","type":"Python function","d":"Asks the payment module to charge the card.","srcs":["src/api/payments.py"]},{"id":"save","k":"component","name":"save_order()","type":"Python function","d":"Writes the order to the database.","srcs":["src/api/models.py"]},{"id":"mail","k":"component","name":"queue_receipt()","type":"Python function","d":"Puts a receipt email on the job queue.","srcs":["src/api/queue.py"]}],"edges":[{"a":"place","b":"stock","l":"checks stock"},{"a":"place","b":"charge","l":"starts payment"},{"a":"place","b":"save","l":"saves order"},{"a":"place","b":"mail","l":"queues receipt"}]},"catalogue-code":{"title":"Catalogue code","level":4,"parent":"api-parts","nodes":[{"id":"search","k":"component","name":"search_products","type":"Function","d":"Finds products that match the words typed.","srcs":["src/api/catalogue.py"]},{"id":"detail","k":"component","name":"read_product","type":"Function","d":"Returns one product with its price and stock.","srcs":["src/api/catalogue.py"]},{"id":"products","k":"store","name":"products","type":"Database table","d":"One row per product: name, price and stock.","srcs":["src/api/models.py"]}],"edges":[{"a":"search","b":"products","l":"queries by name"},{"a":"detail","b":"products","l":"reads one row"}]},"payments-code":{"title":"Payments code","level":4,"parent":"api-parts","nodes":[{"id":"start","k":"component","name":"start_charge","type":"Function","d":"Asks the payment provider to charge the card.","srcs":["src/api/payments.py"]},{"id":"record","k":"component","name":"record_result","type":"Function","d":"Stores what the provider answered.","srcs":["src/api/payments.py"]},{"id":"pay","k":"external","name":"Payment provider","type":"External system","d":"Takes card payments.","srcs":["src/api/payments.py"]}],"edges":[{"a":"start","b":"pay","l":"sends charge"},{"a":"start","b":"record","l":"passes the answer"}]},"screens-code":{"title":"Shop pages code","level":4,"parent":"web-parts","nodes":[{"id":"list","k":"component","name":"showCatalogue","type":"Function","d":"Draws the product list.","srcs":["src/web/pages.js"]},{"id":"checkout","k":"component","name":"showCheckout","type":"Function","d":"Draws the basket and takes the order.","srcs":["src/web/pages.js"]}],"edges":[{"a":"list","b":"checkout","l":"opens checkout"}]},"mailer-code":{"title":"Mailer code","level":4,"parent":"worker-parts","nodes":[{"id":"compose","k":"component","name":"compose_receipt","type":"Function","d":"Builds the receipt text for one order.","srcs":["src/worker/mailer.py"]},{"id":"send","k":"component","name":"send_mail","type":"Function","d":"Hands the email to the email service.","srcs":["src/worker/mailer.py"]}],"edges":[{"a":"compose","b":"send","l":"passes the text"}]},"indexer-code":{"title":"Indexer code","level":4,"parent":"search-parts","nodes":[{"id":"rebuild","k":"component","name":"rebuild_index","type":"Function","d":"Reads every product into the index.","srcs":["src/search/index.py"]},{"id":"update","k":"component","name":"update_product","type":"Function","d":"Changes one product in the index.","srcs":["src/search/index.py"]}],"edges":[{"a":"rebuild","b":"update","l":"reuses"}]},"db-g1":{"title":"Customers","level":4,"parent":"db-schema","nodes":[{"id":"customers","k":"table","name":"customers","type":"4 columns","d":"One row per buyer.","srcs":["db.schema.json"]},{"id":"addresses","k":"table","name":"addresses","type":"5 columns","d":"Table addresses.","srcs":["db.schema.json"]}],"edges":[{"a":"addresses","b":"customers","l":"by customer_id"}],"tables":[{"id":"customers","name":"customers","view":false,"comment":"One row per buyer.","cols":[{"name":"id","type":"bigint","null":false,"note":"","pk":true,"uq":false},{"name":"email","type":"text","null":false,"note":"","pk":false,"uq":true},{"name":"name","type":"text","null":false,"note":"","pk":false,"uq":false},{"name":"created_at","type":"timestamp with time zone","null":false,"note":"","pk":false,"uq":false}],"checks":[],"triggers":[],"indexes":["customers_pkey (id)","customers_email_key (email)"],"used":[{"name":"addresses","to":"#db-g1:addresses"},{"name":"orders","to":"#db-g3:orders"}]},{"id":"addresses","name":"addresses","view":false,"comment":"","cols":[{"name":"id","type":"bigint","null":false,"note":"","pk":true,"uq":false},{"name":"customer_id","type":"bigint","null":false,"note":"","pk":false,"uq":false,"fk":{"name":"customers.id","to":"#db-g1:customers"}},{"name":"line1","type":"text","null":false,"note":"","pk":false,"uq":false},{"name":"city","type":"text","null":false,"note":"","pk":false,"uq":false},{"name":"postcode","type":"text","null":true,"note":"","pk":false,"uq":false}],"checks":[],"triggers":[],"indexes":["addresses_pkey (id)"],"used":[{"name":"orders","to":"#db-g3:orders"}]}]},"db-g2":{"title":"Catalogue","level":4,"parent":"db-schema","nodes":[{"id":"products","k":"table","name":"products","type":"5 columns","d":"What the shop sells.","srcs":["db.schema.json"]},{"id":"discount_codes","k":"table","name":"discount_codes","type":"3 columns","d":"Table discount_codes.","srcs":["db.schema.json"]}],"edges":[],"tables":[{"id":"products","name":"products","view":false,"comment":"What the shop sells.","cols":[{"name":"id","type":"bigint","null":false,"note":"","pk":true,"uq":false},{"name":"sku","type":"text","null":false,"note":"","pk":false,"uq":true},{"name":"name","type":"text","null":false,"note":"","pk":false,"uq":false},{"name":"price_cents","type":"integer","null":false,"note":"","pk":false,"uq":false},{"name":"stock","type":"integer","null":false,"note":"","pk":false,"uq":false}],"checks":["CHECK ((price_cents >= 0))","CHECK ((stock >= 0))"],"triggers":[],"indexes":["products_pkey (id)","products_sku_key (sku)"],"used":[{"name":"order_lines","to":"#db-g3:order_lines"}]},{"id":"discount_codes","name":"discount_codes","view":false,"comment":"","cols":[{"name":"code","type":"text","null":false,"note":"","pk":true,"uq":false},{"name":"percent","type":"integer","null":false,"note":"","pk":false,"uq":false},{"name":"ends_on","type":"date","null":true,"note":"","pk":false,"uq":false}],"checks":["CHECK (((percent >= 1) AND (percent \u003c= 90)))"],"triggers":[],"indexes":["discount_codes_pkey (code)"],"used":[{"name":"orders","to":"#db-g3:orders"}]}]},"db-g3":{"title":"Orders","level":4,"parent":"db-schema","nodes":[{"id":"orders","k":"table","name":"orders","type":"6 columns","d":"One row per order, from basket to parcel.","srcs":["db.schema.json"]},{"id":"order_lines","k":"table","name":"order_lines","type":"4 columns","d":"Table order_lines.","srcs":["db.schema.json"]},{"id":"payments","k":"table","name":"payments","type":"4 columns","d":"Table payments.","srcs":["db.schema.json"]}],"edges":[{"a":"order_lines","b":"orders","l":"by order_id"},{"a":"payments","b":"orders","l":"by order_id"}],"tables":[{"id":"orders","name":"orders","view":false,"comment":"One row per order, from basket to parcel.","cols":[{"name":"id","type":"bigint","null":false,"note":"","pk":true,"uq":false},{"name":"customer_id","type":"bigint","null":false,"note":"","pk":false,"uq":false,"fk":{"name":"customers.id","to":"#db-g1:customers"}},{"name":"address_id","type":"bigint","null":true,"note":"","pk":false,"uq":false,"fk":{"name":"addresses.id","to":"#db-g1:addresses"}},{"name":"discount_code","type":"text","null":true,"note":"","pk":false,"uq":false,"fk":{"name":"discount_codes.code","to":"#db-g2:discount_codes"}},{"name":"state","type":"text","null":false,"note":"","pk":false,"uq":false},{"name":"total_cents","type":"integer","null":false,"note":"","pk":false,"uq":false}],"checks":["CHECK ((state = ANY (ARRAY['basket'::text, 'paid'::text, 'picked'::text, 'sent'::text])))"],"triggers":[],"indexes":["orders_pkey (id)"],"used":[{"name":"order_lines","to":"#db-g3:order_lines"},{"name":"payments","to":"#db-g3:payments"}]},{"id":"order_lines","name":"order_lines","view":false,"comment":"","cols":[{"name":"order_id","type":"bigint","null":false,"note":"","pk":true,"uq":false,"fk":{"name":"orders.id","to":"#db-g3:orders"}},{"name":"product_id","type":"bigint","null":false,"note":"","pk":true,"uq":false,"fk":{"name":"products.id","to":"#db-g2:products"}},{"name":"quantity","type":"integer","null":false,"note":"","pk":false,"uq":false},{"name":"price_cents","type":"integer","null":false,"note":"","pk":false,"uq":false}],"checks":["CHECK ((quantity > 0))"],"triggers":[],"indexes":["order_lines_pkey (order_id, product_id)"],"used":[]},{"id":"payments","name":"payments","view":false,"comment":"","cols":[{"name":"id","type":"bigint","null":false,"note":"","pk":true,"uq":false},{"name":"order_id","type":"bigint","null":false,"note":"","pk":false,"uq":false,"fk":{"name":"orders.id","to":"#db-g3:orders"}},{"name":"provider_ref","type":"text","null":false,"note":"","pk":false,"uq":true},{"name":"result","type":"text","null":false,"note":"","pk":false,"uq":false}],"checks":[],"triggers":[],"indexes":["payments_pkey (id)","payments_provider_ref_key (provider_ref)"],"used":[]}]}}}</script>
+<script>
+(function(){
+"use strict";
+var D=JSON.parse(document.getElementById("data").textContent),V=D.levels,P=window.diagramPictures;
+var $=function(i){return document.getElementById(i)};
+var KIND={person:"Person",system:"Software system",container:"Container",component:"Component",external:"Outside system",store:"Data store",group:"Table group",table:"Table"};
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var cur=null,curSel=null,nodes={},timer=null;
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
-function el(n,a,p,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
-function trail(id){var o=[],v=id;while(v){o.unshift(v);v=V[v].parent}return o}
-function show(id,sel){
- var v=V[id];
- while(svg.firstChild)svg.removeChild(svg.firstChild);
- svg.setAttribute("viewBox","0 0 "+v.w+" "+v.h);svg.style.minWidth=Math.min(v.w,720)+"px";
- v.edges.forEach(function(e){
-  if(e.p.length<2)return;
-  el("path",{"class":"edge",d:"M"+e.p.map(function(q){return q[0]+" "+q[1]}).join(" L")},svg);
-  var n=e.p.length,a=e.p[n-2],b=e.p[n-1],dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
-  el("polygon",{"class":"arrow",points:b[0]+","+b[1]+" "+(b[0]-10*dx-5*dy)+","+(b[1]-10*dy+5*dx)+" "+(b[0]-10*dx+5*dy)+","+(b[1]-10*dy-5*dx)},svg)});
- v.edges.forEach(function(e){
-  if(!e.l||!e.lb)return;
-  var g=el("g",{"class":"elabel"},svg);
-  el("rect",{x:e.lb[0],y:e.lb[1],width:e.lb[2],height:e.lb[3],rx:4},g);
-  el("text",{x:e.lb[0]+e.lb[2]/2,y:e.lb[1]+e.lb[3]/2+4,"text-anchor":"middle"},g,e.l)});
- v.nodes.forEach(function(n){
-  var g=el("g",{"class":"node"+(n.to?" drill":"")+(sel===n.id?" sel":""),tabindex:0,role:"button","aria-label":n.name+", "+n.type+(n.to?". Press Enter to open the next level.":". Press Enter for details.")},svg);
-  el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:n.k==="person"?30:8,fill:COL[n.k],stroke:n.k==="external"?"#6b6b6b":"rgba(0,0,0,.25)"},g);
-  if(n.planned)g.classList.add("planned");
-  var bar=n.built==null?0:16;
-  var tx=INK[n.k]||(n.k==="component"?"#0b2a4a":"#fff"),nt=n.t.length,ns=n.s.length,hh=nt*18+ns*15+(n.to?22:0)+bar,y=n.y+(n.h-hh)/2,i;
-  if(bar){var by=y+nt*18+ns*15+5,bw=Math.min(n.w-24,120),bx=n.x+(n.w-bw-30)/2;
-   el("rect",{"class":"barbg",x:bx,y:by,width:bw,height:7,rx:3},g);el("rect",{"class":"barfg",x:bx,y:by,width:bw*n.built/100,height:7,rx:3},g);
-   el("text",{"class":"bar-t",x:bx+bw+5,y:by+7,style:"fill:"+tx},g,n.built+"%")}
-  for(i=0;i<nt;i++)el("text",{x:n.x+n.w/2,y:y+14+i*18,"text-anchor":"middle","class":"t",style:"fill:"+tx},g,n.t[i]);
-  for(i=0;i<ns;i++)el("text",{x:n.x+n.w/2,y:y+nt*18+12+i*15,"text-anchor":"middle","class":"s",style:"fill:"+tx},g,n.s[i]);
-  if(n.to){el("rect",{"class":"badge",x:n.x+n.w/2-48,y:y+hh-19,width:96,height:18,rx:9},g);el("text",{"class":"bt",x:n.x+n.w/2,y:y+hh-6,"text-anchor":"middle"},g,"drill down \u25b8")}
-  g.addEventListener("click",function(){pick(id,n.id)});
-  g.addEventListener("dblclick",function(){if(n.to)go(n.to)});
-  g.addEventListener("keydown",function(ev){
-   if(ev.key==="Enter"){ev.preventDefault();if(n.to)go(n.to);else pick(id,n.id)}
-   if(ev.key===" "){ev.preventDefault();pick(id,n.id)}})});
- crumbs.innerHTML=trail(id).map(function(x,i,a){return i<a.length-1?'<a href="#'+esc(x)+'">'+esc(V[x].title)+'</a><span class="sep">/</span>':"<strong>"+esc(V[x].title)+"</strong>"}).join("");
- tabs.innerHTML=D.order.map(function(k){return '<a href="#'+esc(k)+'" role="tab"'+(k===id?' aria-current="true"':"")+">"+esc(V[k].level+" "+V[k].title)+"</a>"}).join("");
- document.title=V[id].title+" - "+D.project;
- pick(id,sel||null)}
-function pick(vid,nid){
- var v=V[vid],n=null,i;
- for(i=0;i<v.nodes.length;i++)if(v.nodes[i].id===nid)n=v.nodes[i];
- var gs=svg.querySelectorAll(".node");
- for(i=0;i<gs.length;i++)gs[i].classList.toggle("sel",!!n&&v.nodes[i].id===nid);
- var last='<h3>Last checked</h3><p class="hint">against commit <code>'+esc(D.last.commit)+"</code> on "+esc(D.last.date)+"</p>";
- if(!n){panel.innerHTML="<h2>"+esc(v.title)+'</h2><p class="hint">Level '+esc(v.level)+" of "+esc(D.depth)+". Click a box for what it is and where it comes from. Boxes with <b style=\"color:var(--sys)\">drill down &#9656;</b> open the next level. Use Tab and Enter from the keyboard; the browser Back button goes up a level.</p>"+last;return}
- panel.innerHTML="<h2>"+esc(n.name)+'</h2><p class="kind">'+esc(KIND[n.k])+" &middot; "+esc(n.type)+"</p><p>"+esc(n.d)+"</p>"
-  +(n.planned?"<p><strong>Planned, not built.</strong></p>":"")
-  +(n.built!=null?'<p>Built: <strong>'+esc(n.built)+'%</strong></p><div class="meter"><span style="width:'+Number(n.built)+'%"></span></div>':"")
-  +(n.to?'<a class="go" href="#'+esc(n.to)+'">Open '+esc(V[n.to].title)+" &#9656;</a>":"")
-  +(n.screens&&n.screens.length?'<h3>Screens</h3><div class="shots">'+n.screens.map(function(x){return '<button type="button" class="shot" data-f="'+esc(x.file)+'" data-c="'+esc(x.caption)+'"><img loading="lazy" src="'+esc(SC[x.file])+'" alt=""><span>'+esc(x.caption)+"</span></button>"}).join("")+"</div>":"")
-  +(n.open&&n.open.length?"<h3>Open points</h3><ul>"+n.open.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+"</ul>":"")
-  +"<h3>Sources</h3><ul>"+(n.srcs.length?n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join(""):"<li>none listed</li>")+"</ul>"+last}
-function go(id){location.hash=id}
-var started=false;
-function route(){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}
- show(Object.prototype.hasOwnProperty.call(V,h)?h:D.order[0]);
- if(started){var f=svg.querySelector(".node");if(f)f.focus()}
- started=true}
-panel.addEventListener("click",function(ev){var b=ev.target.closest(".shot");if(!b)return;
- var f=b.getAttribute("data-f");document.getElementById("lbi").src=SC[f];document.getElementById("lbi").alt=b.getAttribute("data-c");
- document.getElementById("lbt").textContent=b.getAttribute("data-c");lb.showModal()});
-addEventListener("hashchange",route);
-addEventListener("keydown",function(ev){if(ev.key==="Escape"&&!lb.open){var h="";try{h=decodeURIComponent((location.hash||"").slice(1))}catch(e){}var p=Object.prototype.hasOwnProperty.call(V,h)&&V[h].parent;if(p)go(p)}});
-route();
+function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
+function parentNode(id){var p=V[id].parent;if(!p)return null;var l=V[p].nodes;for(var i=0;i<l.length;i++)if(l[i].to===id)return l[i];return null}
+function trail(id){var o=[];while(id){o.unshift(id);id=V[id].parent}return o}
+function hash(l,n){return "#"+l+(n?":"+n:"")}
+
+/* what one level shows: its own boxes, and for a drilled level the neighbours of the box it opens */
+function scene(id){
+ var v=V[id],pn=parentNode(id),own={},list=[],edges=[],inside=0;
+ v.nodes.forEach(function(n){own[n.id]=1;var out=n.k==="person"?"top":n.k==="external"?"bottom":"mid";
+  list.push({id:n.id,n:n,row:out});if(out==="mid")inside++});
+ v.edges.forEach(function(e){edges.push({a:e.a,b:e.b,l:e.l})});
+ if(pn){var up=V[v.parent],at={};up.nodes.forEach(function(n){at[n.id]=n});
+  up.edges.forEach(function(e){var other=e.a===pn.id?e.b:e.b===pn.id?e.a:null;if(!other||!at[other]||own[other])return;
+   /* a level that names its own people or outside systems has said which ones matter here */
+   var k=at[other].k;if(v.nodes.some(function(n){return n.name===at[other].name||((k==="person"||k==="external")&&n.k===k)}))return;
+   var caller=e.b===pn.id,gid="nb:"+other;
+   if(!nodes[gid]){var g={id:gid,n:at[other],ghost:v.parent,row:caller?"top":"bottom"};nodes[gid]=g;list.push(g)}
+   edges.push({a:caller?gid:"boundary",b:caller?"boundary":gid,l:e.l})})}
+ return {list:list,edges:edges,boundary:pn&&inside?pn.name+"  ["+KIND[pn.k].toLowerCase()+"]":null}}
+
+var measure=document.createElement("canvas").getContext("2d");
+function textWidth(t,size,weight){if(!measure)return t.length*size*.56;measure.font=weight+" "+size+"px "+getComputedStyle(document.body).fontFamily;return measure.measureText(t).width}
+function wrap(t,max,size,weight,lines){var words=String(t).split(/\s+/),out=[],c="";
+ words.forEach(function(w){while(textWidth(w,size,weight)>max&&w.length>2){var k=w.length-1;while(k>1&&textWidth(w.slice(0,k),size,weight)>max)k--;var u=w.lastIndexOf("_",k-1);if(u>0)k=u+1;if(c){out.push(c);c=""}out.push(w.slice(0,k));w=w.slice(k)}
+  var next=c?c+" "+w:w;if(c&&textWidth(next,size,weight)>max){out.push(c);c=w}else c=next});
+ if(c)out.push(c);if(out.length>lines){out.length=lines;out[lines-1]=out[lines-1].replace(/.{0,2}$/,"")+"\u2026"}return out}
+
+/* order the inside boxes in layers, callers above the ones they call, stores last */
+function layers(mid,edges){var id={},rank={};mid.forEach(function(x){id[x.id]=x;rank[x.id]=0});
+ var es=edges.filter(function(e){return has(id,e.a)&&has(id,e.b)&&id[e.a].n.k!=="store"&&id[e.b].n.k!=="store"}),i,changed=true;
+ for(i=0;i<mid.length&&changed;i++){changed=false;es.forEach(function(e){if(rank[e.b]<rank[e.a]+1&&rank[e.a]+1<mid.length){rank[e.b]=rank[e.a]+1;changed=true}})}
+ var out=[],stores=mid.filter(function(x){return x.n.k==="store"}),max=0;mid.forEach(function(x){max=Math.max(max,rank[x.id])});
+ for(i=0;i<=max;i++){var r=mid.filter(function(x){return x.n.k!=="store"&&rank[x.id]===i});if(r.length)out.push(r)}
+ if(stores.length)out.push(stores);return out}
+
+function layout(sc,W){
+ var gap=20,vgap=64,pad=12,y=8,pos={},rows=[],bounds=null;
+ function row(name){return sc.list.filter(function(x){return x.row===name})}
+ var top=row("top"),mid=layers(row("mid"),sc.edges),bottom=row("bottom");
+ function centre(x,id){var s=0,k=0;sc.edges.forEach(function(e){var o=e.a===id?e.b:e.b===id?e.a:null;if(o&&pos[o]){s+=pos[o].x+pos[o].w/2;k++}});return k?s/k:x}
+ function place(items,x0,x1){if(!items.length)return;
+  items=items.map(function(it,i){return {it:it,k:centre(x0+(x1-x0)*(i+.5)/items.length,it.id),i:i}}).sort(function(a,b){return a.k-b.k||a.i-b.i}).map(function(o){return o.it});
+  var per=Math.max(1,Math.min(5,items.length,Math.floor((x1-x0+gap)/(160+gap))));
+  var w=Math.min(250,Math.floor((x1-x0-gap*(per-1))/per),W<500?x1-x0-40:250);
+  for(var i=0;i<items.length;i+=per){var line=items.slice(i,i+per),h=0;
+   line.forEach(function(it){var n=it.n;it.w=w;it.name=wrap(n.name,w-24,15,700,3);it.sub=wrap(n.type,w-24,12,400,2);
+    it.h=22+16+it.name.length*18+it.sub.length*15+(n.to&&!it.ghost?22:0);h=Math.max(h,it.h)});
+   var x=x0+(x1-x0-(line.length*w+(line.length-1)*gap))/2;
+   line.forEach(function(it){it.x=x;it.y=y;it.h=h;pos[it.id]=it;x+=w+gap});y+=h+vgap;rows.push(line)}}
+ place(top,pad,W-pad);
+ if(sc.boundary){var t=y-(top.length?16:0),y0=t;y=t+42;mid.forEach(function(r){place(r,pad+14,W-pad-14)});var h=y-vgap+20-y0;
+  bounds={x:pad,y:y0,w:W-2*pad,h:h};pos.boundary=bounds;y=y0+h+vgap-12}
+ else mid.forEach(function(r){place(r,pad,W-pad)});
+ place(bottom,pad,W-pad);
+ return {pos:pos,bounds:bounds,H:y-vgap+12,W:W}}
+
+function route(sc,lay){
+ var pos=lay.pos,ends=[],used={};
+ sc.edges.forEach(function(e){var a=pos[e.a],b=pos[e.b];if(!a||!b)return;
+  var same=e.a!=="boundary"&&e.b!=="boundary"&&Math.abs(a.y-b.y)<4,down=b.y+b.h/2>a.y+a.h/2;
+  if(e.a==="boundary")down=b.y>a.y+a.h/2;if(e.b==="boundary")down=a.y<b.y+b.h/2;
+  ends.push({e:e,a:a,b:b,same:same,sa:e.a+(same?"s":down?"s":"n"),sb:e.b+(same?"s":down?"n":"s"),da:same?1:down?1:-1,db:same?1:down?-1:1})});
+ ends.forEach(function(x){[[x.sa,x.b,x,"pa"],[x.sb,x.a,x,"pb"]].forEach(function(q){(used[q[0]]=used[q[0]]||[]).push({k:q[1].x+q[1].w/2,x:q[2],f:q[3]})})});
+ Object.keys(used).forEach(function(key){var l=used[key].sort(function(p,q){return p.k-q.k});
+  l.forEach(function(p,i){var box=p.f==="pa"?p.x.a:p.x.b,dir=p.f==="pa"?p.x.da:p.x.db,isB=box===pos.boundary;
+   var other=p.f==="pa"?p.x.b:p.x.a,px=isB?Math.max(box.x+30,Math.min(box.x+box.w-30,other.x+other.w/2)):box.x+box.w*(i+1)/(l.length+1);
+   p.x[p.f]={x:px,y:dir>0?box.y+box.h:box.y,d:dir}})});
+ return ends}
+
+function draw(sc,W){
+ var lay=layout(sc,W),ends=route(sc,lay),paths="",labels="",taken=[];
+ var boxes=Object.keys(lay.pos).filter(function(k){return k!=="boundary"}).map(function(k){return lay.pos[k]});
+ var lanes=[];
+ function bez(p,u){var m=1-u;return {x:m*m*m*p[0].x+3*m*m*u*p[1].x+3*m*u*u*p[2].x+u*u*u*p[3].x,y:m*m*m*p[0].y+3*m*m*u*p[1].y+3*m*u*u*p[2].y+u*u*u*p[3].y}}
+ function crossed(at,own){var out=[];for(var i=1;i<24;i++){var q=at(i/24);boxes.forEach(function(o){if(own.indexOf(o)<0&&q.x>o.x-4&&q.x<o.x+o.w+4&&q.y>o.y-4&&q.y<o.y+o.h+4&&out.indexOf(o)<0)out.push(o)})}return out}
+ /* a line that would pass behind another box goes round it, through the nearest free vertical lane */
+ function lane(a,b,own){var y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),mid=boxes.filter(function(o){return own.indexOf(o)<0&&o.y<y1&&o.y+o.h>y0}),want=(a.x+b.x)/2,xs=[4,W-4];
+  mid.forEach(function(o){xs.push(o.x-9,o.x+o.w+9)});
+  xs=xs.filter(function(v){return v>=3&&v<=W-3&&!mid.some(function(o){return v>o.x-5&&v<o.x+o.w+5})}).sort(function(p,q){return Math.abs(p-want)-Math.abs(q-want)});
+  var v=xs.length?xs[0]:4,used=lanes.filter(function(l){return Math.abs(l.x-v)<4&&l.y0<y1&&l.y1>y0}).length;lanes.push({x:v,y0:y0,y1:y1});
+  return Math.max(2,Math.min(W-2,v+(used%2?1:-1)*Math.ceil(used/2)*4))}
+ ends.forEach(function(x){var a=x.pa,b=x.pb,k=x.same?44:Math.max(30,Math.abs(b.y-a.y)/2),own=[x.a,x.b];
+  var c=[a,{x:a.x,y:a.y+a.d*k},{x:b.x,y:b.y+b.d*k},b],at=function(u){return bez(c,u)},d="M"+a.x+","+a.y+" C"+c[1].x+","+c[1].y+" "+c[2].x+","+c[2].y+" "+b.x+","+b.y;
+  if(!x.same&&crossed(at,own).length){var v=lane(a,b,own),m={x:v,y:a.y+a.d*34},n={x:v,y:b.y+b.d*34};
+   var p=[a,{x:a.x,y:a.y+a.d*26},{x:v,y:a.y+a.d*8},m],q=[n,{x:v,y:b.y+b.d*8},{x:b.x,y:b.y+b.d*26},b];
+   d="M"+a.x+","+a.y+" C"+p[1].x+","+p[1].y+" "+p[2].x+","+p[2].y+" "+m.x+","+m.y+" L"+n.x+","+n.y+" C"+q[1].x+","+q[1].y+" "+q[2].x+","+q[2].y+" "+b.x+","+b.y;
+   at=function(u){return u<.25?bez(p,u*4):u>.75?bez(q,(u-.75)*4):{x:v,y:m.y+(n.y-m.y)*(u-.25)*2}}}
+  paths+='<path class="edge" d="'+d+'" marker-end="url(#ah)"><title>'+esc(x.e.l)+"</title></path>";
+  if(!x.e.l)return;var t=x.e.l.length>28?x.e.l.slice(0,27)+"\u2026":x.e.l,tw=textWidth(t,11.5,400)+12;
+  var tries=[.5,.4,.6,.3,.7,.22,.78,.14,.86],shift=[0,-tw/2-6,tw/2+6],best=null;
+  for(var s=0;s<shift.length&&!best;s++)for(var i=0;i<tries.length&&!best;i++){var pt=at(tries[i]);
+   var r={x:pt.x+shift[s]-tw/2,y:pt.y-9,w:tw,h:18};
+   var hit=function(o){return r.x<o.x+o.w+2&&o.x<r.x+r.w+2&&r.y<o.y+o.h+2&&o.y<r.y+r.h+2};
+   if(r.x>=2&&r.x+r.w<=W-2&&!boxes.some(hit)&&!taken.some(hit))best=r}
+  if(!best)return;taken.push(best);
+  labels+='<g><rect class="elabbg" x="'+best.x+'" y="'+best.y+'" width="'+best.w+'" height="18" rx="5"/><text class="elab" x="'+(best.x+best.w/2)+'" y="'+(best.y+13)+'" text-anchor="middle">'+esc(t)+"</text><title>"+esc(x.e.l)+"</title></g>"});
+ var bnd="";if(lay.bounds){var B=lay.bounds;bnd='<rect x="'+B.x+'" y="'+B.y+'" width="'+B.w+'" height="'+B.h+'" rx="16" fill="none" stroke="var(--mark)" stroke-width="2" stroke-dasharray="8 6"/><text x="'+(B.x+14)+'" y="'+(B.y+24)+'" font-size="13" font-weight="700" fill="var(--ink)">'+esc(wrap(sc.boundary,B.w-28,13,700,1)[0])+"</text>"}
+ var out="";sc.list.forEach(function(it){var n=it.n,p=lay.pos[it.id];if(!p)return;var go=n.to&&!it.ghost,x=it.x,y=it.y,w=it.w,h=it.h;
+  var fill=it.ghost?"var(--bg)":"var(--"+n.k+")",ink=it.ghost?"var(--ink)":"var(--"+n.k+"-ink)",stroke=it.ghost?"var(--edge)":"var(--"+n.k+"-edge)";
+  var label=n.name+", "+n.type+(go?". Press Enter to zoom in.":". Press Enter for details.");
+  var s='<g class="node'+(go?" go":"")+'" data-id="'+esc(it.id)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"><rect class="box" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(n.k==="person"?28:10)+'" style="fill:'+fill+";stroke:"+stroke+'"'+(it.ghost?' stroke-dasharray="7 5"':"")+"/>";
+  var th=16+it.name.length*18+it.sub.length*15+(go?22:0),ty=y+(h-th)/2+11,cx=x+w/2;
+  function line(t,size,weight,cls,op){s+='<text x="'+cx+'" y="'+ty+'" text-anchor="middle" font-size="'+size+'" font-weight="'+weight+'" opacity="'+op+'"'+(cls?' class="'+cls+'"':"")+' style="fill:'+ink+'">'+esc(t)+"</text>"}
+  line((it.ghost?"Neighbour: ":"")+KIND[n.k],10.5,400,"",.85);ty+=19;
+  it.name.forEach(function(t){line(t,15,700,"nm",1);ty+=18});
+  it.sub.forEach(function(t){line(t,12,400,"",.9);ty+=15});
+  if(go){s+='<rect x="'+(cx-46)+'" y="'+(ty-9)+'" width="92" height="19" rx="9.5" style="fill:var(--accent)"/><text x="'+cx+'" y="'+(ty+5)+'" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--accent-ink)">\u2295 zoom in</text>'}
+  out+=s+"</g>"});
+ return '<svg viewBox="0 0 '+W+" "+lay.H+'" role="group" aria-label="Diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker></defs>'+bnd+paths+out+labels+"</svg>"}
+
+function chips(n){return n.caps?'<h4>Capabilities</h4><div class="chips">'+n.caps.map(function(c){var t=esc(c.name)+(c.reqs?" \u00b7 "+c.reqs+" req"+(c.reqs>1?"s":""):"");
+ return c.href?'<a class="chip" href="'+esc(c.href)+'"'+(/^https:/.test(c.href)?' target="_blank" rel="noopener"':"")+'>'+t+"</a>":'<span class="chip">'+t+"</span>"}).join("")+"</div>":""}
+function about(n,group){var h=n.d?"<p>"+esc(n.d)+"</p>":"";
+ if(n.nocode)h+='<p class="small">No code view: '+esc(n.nocode)+"</p>";
+ h+=chips(n);
+ if(n.screens&&n.screens.length)h+='<h4>Screens</h4><div class="shots">'+n.screens.map(function(x){return '<button type="button" class="shot" data-g="'+esc(group)+'" data-c="'+esc(x.caption)+'"><img data-f="'+esc(x.file)+'" alt="'+esc(x.caption)+'"><span>'+esc(x.caption)+"</span></button>"}).join("")+"</div>";
+ if(n.srcs&&n.srcs.length)h+="<h4>Sources</h4><ul>"+n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join("")+"</ul>";
+ return h}
+function select(gid,scroll){
+ curSel=gid;var it=nodes[gid],box=$("sel");
+ Array.prototype.forEach.call($("dia").querySelectorAll(".node"),function(g){g.classList.toggle("sel",g.getAttribute("data-id")===gid)});
+ Array.prototype.forEach.call($("tables").querySelectorAll(".tcard"),function(c){c.classList.toggle("sel",c.id==="t-"+gid)});
+ if(!it){box.innerHTML='<h3>Selected</h3><p class="small">Point at, tab to or tap a box to see its details here.</p>';return}
+ var n=it.n,sc=current,h="<h3>"+esc(n.name)+'</h3><p class="small">'+esc(KIND[n.k])+" \u00b7 "+esc(n.type)+"</p>";
+ if(n.to&&!it.ghost)h+='<p><button type="button" class="btn" data-go="'+esc(hash(n.to))+'">Zoom into '+esc(n.name)+"</button></p>";
+ if(it.ghost)h+='<p><button type="button" class="btn" data-go="'+esc(n.to?hash(n.to):hash(it.ghost,n.id))+'">Go to '+esc(n.name)+"</button></p>";
+ h+=about(n,"sel");
+ var rel=sc.edges.filter(function(e){return e.a===gid||e.b===gid});
+ if(rel.length)h+="<h4>Connections</h4><ul>"+rel.map(function(e){var out=e.a===gid,o=out?e.b:e.a,name=o==="boundary"?parentNode(cur).name:nodes[o].n.name;
+  var t=(out?"To ":"From ")+esc(name)+(e.l?": "+esc(e.l):"");return "<li>"+(o==="boundary"?t:'<button type="button" class="link" data-sel="'+esc(o)+'">'+t+"</button>")+"</li>"}).join("")+"</ul>";
+ box.innerHTML=h;window.diagramFill(box);
+ if(scroll&&matchMedia("(max-width:980px)").matches)box.scrollIntoView({block:"nearest"})}
+
+/* the columns of each table in a schema view, under the diagram */
+function cards(list){return '<div class="tcards">'+list.map(function(t){
+ function go(x){return '<button type="button" class="link" data-go="'+esc(x.to)+'">'+esc(x.name)+"</button>"}
+ var rows=t.cols.map(function(c){return "<tr><td><b>"+esc(c.name)+"</b>"+(c.note?'<div class="small">'+esc(c.note)+"</div>":"")+"</td><td><code>"+esc(c.type)+"</code>"+(c.null?' <span class="small">or empty</span>':"")+"</td><td>"+(c.pk?'<span class="key1">PK</span>':"")+(c.uq?'<span class="key1">unique</span>':"")+(c.fk?"&#8594; "+go(c.fk):"")+"</td></tr>"}).join("");
+ var more=[["Checks",t.checks],["Triggers",t.triggers],["Indexes",t.indexes]].filter(function(x){return x[1].length});
+ return '<div class="tcard" id="t-'+esc(t.id)+'"><h3>'+esc(t.name)+(t.view?' <span class="small">view</span>':"")+"</h3>"+(t.comment?"<p>"+esc(t.comment)+"</p>":"")
+  +'<div class="table"><table><tr><th>Column</th><th>Type</th><th>Key</th></tr>'+rows+"</table></div>"
+  +(t.used.length?'<p class="small">Used by '+t.used.map(go).join(", ")+"</p>":"")
+  +(more.length?"<details><summary>"+more.map(function(x){return x[1].length+" "+x[0].toLowerCase()}).join(", ")+"</summary>"+more.map(function(x){return "<h4>"+x[0]+"</h4><ul>"+x[1].map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join("")+"</ul>"}).join("")+"</details>":"")+"</div>"}).join("")+"</div>"}
+
+var current=null;
+function render(anim){
+ var v=V[cur],pn=parentNode(cur),dia=$("dia");nodes={};
+ var W=Math.max(340,Math.round(dia.clientWidth-16)||900);
+ v.nodes.forEach(function(n){nodes[n.id]={id:n.id,n:n}});
+ current=scene(cur);current.list.forEach(function(x){nodes[x.id]=x});
+ dia.className="";dia.style.cssText="";dia.innerHTML=draw(current,W);
+ $("tables").innerHTML=v.tables?cards(v.tables):"";
+ if(anim&&!reduce){void dia.offsetWidth;dia.className="zoomin"}
+ var t=trail(cur);
+ $("bar").innerHTML=t.map(function(id,i){var name=i?parentNode(id).name:V[id].title;return (i?'<span aria-hidden="true">\u203a</span>':"")+'<button type="button"'+(i===t.length-1?' aria-current="page"':"")+' data-go="'+esc(hash(id))+'">'+esc(name)+"</button>"}).join("")
+  +(v.parent?'<button type="button" style="margin-left:auto" data-go="'+esc(hash(v.parent))+'">\u2191 Up one level</button>':"");
+ $("bar").scrollLeft=$("bar").scrollWidth;
+ $("vtitle").innerHTML="<h2>"+esc(v.title)+'</h2><p>Level '+v.level+" of "+D.depth+". "+(v.nodes.some(function(n){return n.to})?"Select a box marked \u2295 to zoom in.":"Select a box to see its details.")+"</p>";
+ var names=["Context","Containers","Components","Code"],steps="";
+ for(var i=1;i<=D.depth;i++)steps+=i===v.level?'<span aria-current="step">'+i+". "+names[i-1]+"</span>":t[i-1]?'<button type="button" data-go="'+esc(hash(t[i-1]))+'">'+i+". "+names[i-1]+"</button>":"<span>"+i+". "+names[i-1]+"</span>";
+ var kinds={};current.list.forEach(function(x){if(!x.ghost)kinds[x.n.k]=1});
+ $("about").innerHTML="<h3>"+esc(pn?pn.name:v.title)+'</h3><div class="levels">'+steps+"</div>"+(pn?about(pn,"level"):"")
+  +'<h4>Key</h4><div class="key">'+Object.keys(kinds).map(function(k){return '<span><i style="background:var(--'+k+')"></i>'+KIND[k]+"</span>"}).join("")+"<span>Dashed: a neighbour from the level above</span></div>"
+  +'<h4>All views</h4><ul>'+D.order.map(function(id){var p=parentNode(id);return '<li><button type="button" class="link" data-go="'+esc(hash(id))+'">'+V[id].level+". "+esc(V[id].title)+(p?" ("+esc(p.name)+")":"")+"</button></li>"}).join("")+"</ul>";
+ window.diagramFill($("about"));
+ document.title=v.title+" - "+D.project;
+ Array.prototype.forEach.call(dia.querySelectorAll(".node"),function(g){var id=g.getAttribute("data-id"),n=nodes[id].n,zoom=n.to&&!nodes[id].ghost;
+  g.addEventListener("pointerenter",function(ev){if(ev.pointerType==="mouse")select(id)});
+  g.addEventListener("focus",function(){select(id)});
+  function act(){if(zoom)go(hash(n.to),g);else{var card=$("t-"+id);select(id,!card);if(card)card.scrollIntoView({block:"nearest"})}}
+  g.addEventListener("click",act);
+  g.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();act()}})});
+ select(curSel&&nodes[curSel]?curSel:null);
+ var card=curSel&&$("t-"+curSel);if(card)card.scrollIntoView({block:"nearest"})}
+
+function go(target,g){
+ if(timer){clearTimeout(timer);timer=null}
+ var dia=$("dia");
+ function move(){timer=null;if(location.hash===target){read(true)}else location.hash=target}
+ if(g&&!reduce){var r=g.getBoundingClientRect(),d=dia.getBoundingClientRect();dia.style.transformOrigin=(r.left-d.left+r.width/2)+"px "+(r.top-d.top+r.height/2)+"px";dia.className="zoomout";void dia.offsetWidth;dia.style.transform="scale(2.4)";dia.style.opacity="0";timer=setTimeout(move,260)}
+ else move()}
+function read(anim){var h="";try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}
+ var p=h.split(":"),id=has(V,p[0])?p[0]:D.order[0],changed=id!==cur;cur=id;curSel=p[1]||null;render(anim&&changed);
+ if(anim){var s=document.querySelector(".stage");if(s.getBoundingClientRect().top<0)s.scrollIntoView({block:"start"})}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-go],[data-sel]");if(!b)return;
+ if(b.hasAttribute("data-sel"))select(b.getAttribute("data-sel"),true);else go(b.getAttribute("data-go"))});
+addEventListener("hashchange",function(){read(true)});
+addEventListener("keydown",function(ev){if(ev.key==="Escape"&&cur&&V[cur].parent)go(hash(V[cur].parent))});
+var wait,last=0;function size(){var w=$("dia").clientWidth;if(w!==last){last=w;render(false)}}
+read(false);last=$("dia").clientWidth;
+if(window.ResizeObserver)new ResizeObserver(function(){clearTimeout(wait);wait=setTimeout(size,150)}).observe($("dia"));
+else addEventListener("resize",size);
 })();
 </script></body></html>

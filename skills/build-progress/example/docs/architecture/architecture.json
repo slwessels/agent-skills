@@ -1,0 +1,782 @@
+{
+ "project": "Example web shop",
+ "depth": 4,
+ "last_checked": {
+  "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "date": "2026-12-09"
+ },
+ "levels": [
+  {
+   "id": "context",
+   "title": "System context",
+   "level": 1,
+   "nodes": [
+    {
+     "id": "customer",
+     "kind": "person",
+     "name": "Customer",
+     "type": "Person",
+     "purpose": "Browses the shop and places orders.",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "staff",
+     "kind": "person",
+     "name": "Shop staff",
+     "type": "Person",
+     "purpose": "Keeps products and stock up to date.",
+     "sources": [
+      "docs/staff.md"
+     ]
+    },
+    {
+     "id": "shop",
+     "kind": "system",
+     "name": "Web shop",
+     "type": "Software system",
+     "purpose": "Sells products online: catalogue, orders, payments and emails.",
+     "sources": [
+      "README.md",
+      "src/"
+     ],
+     "drill_to": "containers"
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "external",
+     "name": "Email service",
+     "type": "External system",
+     "purpose": "Sends order emails to customers.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    },
+    {
+     "id": "courier",
+     "kind": "external",
+     "name": "Courier",
+     "type": "External system",
+     "purpose": "Collects parcels.",
+     "sources": [
+      "docs/staff.md"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "customer",
+     "to": "shop",
+     "label": "browses, orders"
+    },
+    {
+     "from": "staff",
+     "to": "shop",
+     "label": "manages stock"
+    },
+    {
+     "from": "shop",
+     "to": "pay",
+     "label": "takes payments"
+    },
+    {
+     "from": "shop",
+     "to": "mail",
+     "label": "sends emails"
+    },
+    {
+     "from": "shop",
+     "to": "courier",
+     "label": "books deliveries"
+    }
+   ]
+  },
+  {
+   "id": "containers",
+   "title": "Containers",
+   "level": 2,
+   "parent": "context",
+   "nodes": [
+    {
+     "id": "customer",
+     "kind": "person",
+     "name": "Customer",
+     "type": "Person",
+     "purpose": "Browses the shop and places orders.",
+     "sources": [
+      "README.md"
+     ]
+    },
+    {
+     "id": "web",
+     "kind": "container",
+     "name": "Web app",
+     "type": "Browser app",
+     "purpose": "The pages the customer sees.",
+     "sources": [
+      "src/web/"
+     ],
+     "screens": [
+      {
+       "file": "screens/catalogue.svg",
+       "caption": "Catalogue page (made up)"
+      }
+     ],
+     "capabilities": [
+      "1.1",
+      "2.1"
+     ],
+     "drill_to": "web-parts"
+    },
+    {
+     "id": "api",
+     "kind": "container",
+     "name": "Shop API",
+     "type": "Python service",
+     "purpose": "Catalogue, orders and payments behind one interface.",
+     "sources": [
+      "src/api/main.py"
+     ],
+     "drill_to": "api-parts",
+     "capabilities": [
+      "order",
+      "fulfil"
+     ]
+    },
+    {
+     "id": "worker",
+     "kind": "container",
+     "name": "Background worker",
+     "type": "Python process",
+     "purpose": "Sends emails and other slow jobs from a queue.",
+     "sources": [
+      "src/worker/main.py"
+     ],
+     "capabilities": [
+      "fulfil"
+     ],
+     "drill_to": "worker-parts"
+    },
+    {
+     "id": "db",
+     "kind": "store",
+     "name": "Shop database",
+     "type": "SQL database",
+     "purpose": "Products, orders and customers.",
+     "sources": [
+      "src/api/models.py"
+     ],
+     "schema": "db.schema.json",
+     "groups": [
+      {
+       "name": "Customers",
+       "tables": [
+        "customers",
+        "addresses"
+       ]
+      },
+      {
+       "name": "Catalogue",
+       "tables": [
+        "products",
+        "discount_codes"
+       ]
+      },
+      {
+       "name": "Orders",
+       "tables": [
+        "orders",
+        "order_lines",
+        "payments"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "external",
+     "name": "Email service",
+     "type": "External system",
+     "purpose": "Sends order emails to customers.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    },
+    {
+     "id": "search",
+     "kind": "container",
+     "name": "Search service",
+     "type": "Search index",
+     "purpose": "Lets buyers search the catalogue.",
+     "sources": [
+      "docs/plans/search.md"
+     ],
+     "drill_to": "search-parts"
+    }
+   ],
+   "edges": [
+    {
+     "from": "customer",
+     "to": "web",
+     "label": "browses shop"
+    },
+    {
+     "from": "web",
+     "to": "api",
+     "label": "calls"
+    },
+    {
+     "from": "api",
+     "to": "db",
+     "label": "reads, writes"
+    },
+    {
+     "from": "api",
+     "to": "pay",
+     "label": "takes payments"
+    },
+    {
+     "from": "api",
+     "to": "worker",
+     "label": "queues jobs"
+    },
+    {
+     "from": "worker",
+     "to": "db",
+     "label": "reads, writes"
+    },
+    {
+     "from": "worker",
+     "to": "mail",
+     "label": "sends emails"
+    },
+    {
+     "from": "web",
+     "to": "search",
+     "label": "searches"
+    }
+   ]
+  },
+  {
+   "id": "api-parts",
+   "title": "Shop API parts",
+   "level": 3,
+   "parent": "containers",
+   "nodes": [
+    {
+     "id": "router",
+     "kind": "component",
+     "name": "Request router",
+     "type": "URL routes",
+     "purpose": "Maps each request to a handler.",
+     "sources": [
+      "src/api/main.py"
+     ],
+     "no_code": "A route table only: it maps each address to a component."
+    },
+    {
+     "id": "catalogue",
+     "kind": "component",
+     "name": "Catalogue",
+     "type": "Product search",
+     "purpose": "Lists and searches products.",
+     "sources": [
+      "src/api/catalogue.py"
+     ],
+     "drill_to": "catalogue-code"
+    },
+    {
+     "id": "orders",
+     "kind": "component",
+     "name": "Orders",
+     "type": "Order rules",
+     "purpose": "Creates orders and checks stock.",
+     "sources": [
+      "src/api/orders.py"
+     ],
+     "drill_to": "orders-code"
+    },
+    {
+     "id": "payments",
+     "kind": "component",
+     "name": "Payments",
+     "type": "Payment client",
+     "purpose": "Starts and confirms card payments.",
+     "sources": [
+      "src/api/payments.py"
+     ],
+     "drill_to": "payments-code"
+    },
+    {
+     "id": "queue",
+     "kind": "component",
+     "name": "Job queue",
+     "type": "Queue client",
+     "purpose": "Hands slow work to the background worker.",
+     "sources": [
+      "src/api/queue.py"
+     ],
+     "no_code": "One call to a hosted queue; the Orders code view shows where it is used."
+    },
+    {
+     "id": "db",
+     "kind": "store",
+     "name": "Shop database",
+     "type": "SQL database",
+     "purpose": "Products, orders and customers.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments for orders.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "router",
+     "to": "catalogue",
+     "label": "routes searches"
+    },
+    {
+     "from": "router",
+     "to": "orders",
+     "label": "routes orders"
+    },
+    {
+     "from": "orders",
+     "to": "payments",
+     "label": "starts payment"
+    },
+    {
+     "from": "orders",
+     "to": "queue",
+     "label": "queues emails"
+    },
+    {
+     "from": "orders",
+     "to": "db",
+     "label": "saves orders"
+    },
+    {
+     "from": "catalogue",
+     "to": "db",
+     "label": "reads products"
+    },
+    {
+     "from": "payments",
+     "to": "pay",
+     "label": "charges cards"
+    }
+   ]
+  },
+  {
+   "id": "orders-code",
+   "title": "Orders code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "place",
+     "kind": "component",
+     "name": "place_order()",
+     "type": "Python function",
+     "purpose": "Entry point: checks the basket, then runs the steps below.",
+     "sources": [
+      "src/api/orders.py"
+     ]
+    },
+    {
+     "id": "stock",
+     "kind": "component",
+     "name": "check_stock()",
+     "type": "Python function",
+     "purpose": "Refuses the order if an item is out of stock.",
+     "sources": [
+      "src/api/orders.py"
+     ]
+    },
+    {
+     "id": "charge",
+     "kind": "component",
+     "name": "start_payment()",
+     "type": "Python function",
+     "purpose": "Asks the payment module to charge the card.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "save",
+     "kind": "component",
+     "name": "save_order()",
+     "type": "Python function",
+     "purpose": "Writes the order to the database.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    },
+    {
+     "id": "mail",
+     "kind": "component",
+     "name": "queue_receipt()",
+     "type": "Python function",
+     "purpose": "Puts a receipt email on the job queue.",
+     "sources": [
+      "src/api/queue.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "place",
+     "to": "stock",
+     "label": "checks stock"
+    },
+    {
+     "from": "place",
+     "to": "charge",
+     "label": "starts payment"
+    },
+    {
+     "from": "place",
+     "to": "save",
+     "label": "saves order"
+    },
+    {
+     "from": "place",
+     "to": "mail",
+     "label": "queues receipt"
+    }
+   ]
+  },
+  {
+   "id": "catalogue-code",
+   "title": "Catalogue code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "search",
+     "kind": "component",
+     "name": "search_products",
+     "type": "Function",
+     "purpose": "Finds products that match the words typed.",
+     "sources": [
+      "src/api/catalogue.py"
+     ]
+    },
+    {
+     "id": "detail",
+     "kind": "component",
+     "name": "read_product",
+     "type": "Function",
+     "purpose": "Returns one product with its price and stock.",
+     "sources": [
+      "src/api/catalogue.py"
+     ]
+    },
+    {
+     "id": "products",
+     "kind": "store",
+     "name": "products",
+     "type": "Database table",
+     "purpose": "One row per product: name, price and stock.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "search",
+     "to": "products",
+     "label": "queries by name"
+    },
+    {
+     "from": "detail",
+     "to": "products",
+     "label": "reads one row"
+    }
+   ]
+  },
+  {
+   "id": "payments-code",
+   "title": "Payments code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "start",
+     "kind": "component",
+     "name": "start_charge",
+     "type": "Function",
+     "purpose": "Asks the payment provider to charge the card.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "record",
+     "kind": "component",
+     "name": "record_result",
+     "type": "Function",
+     "purpose": "Stores what the provider answered.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "start",
+     "to": "pay",
+     "label": "sends charge"
+    },
+    {
+     "from": "start",
+     "to": "record",
+     "label": "passes the answer"
+    }
+   ]
+  },
+  {
+   "id": "web-parts",
+   "title": "Web app parts",
+   "level": 3,
+   "parent": "containers",
+   "nodes": [
+    {
+     "id": "screens",
+     "kind": "component",
+     "name": "Shop pages",
+     "type": "Browser code",
+     "purpose": "The catalogue, basket and checkout pages.",
+     "sources": [
+      "src/web/pages.js"
+     ],
+     "drill_to": "screens-code"
+    },
+    {
+     "id": "client",
+     "kind": "component",
+     "name": "API client",
+     "type": "Generated code",
+     "purpose": "Calls the Shop API.",
+     "sources": [
+      "src/web/client.js"
+     ],
+     "no_code": "Generated from the API description; nothing written by hand."
+    }
+   ],
+   "edges": [
+    {
+     "from": "screens",
+     "to": "client",
+     "label": "asks for data"
+    }
+   ]
+  },
+  {
+   "id": "screens-code",
+   "title": "Shop pages code",
+   "level": 4,
+   "parent": "web-parts",
+   "nodes": [
+    {
+     "id": "list",
+     "kind": "component",
+     "name": "showCatalogue",
+     "type": "Function",
+     "purpose": "Draws the product list.",
+     "sources": [
+      "src/web/pages.js"
+     ]
+    },
+    {
+     "id": "checkout",
+     "kind": "component",
+     "name": "showCheckout",
+     "type": "Function",
+     "purpose": "Draws the basket and takes the order.",
+     "sources": [
+      "src/web/pages.js"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "list",
+     "to": "checkout",
+     "label": "opens checkout"
+    }
+   ]
+  },
+  {
+   "id": "worker-parts",
+   "title": "Worker parts",
+   "level": 3,
+   "parent": "containers",
+   "nodes": [
+    {
+     "id": "reader",
+     "kind": "component",
+     "name": "Job reader",
+     "type": "Queue library",
+     "purpose": "Takes the next job off the queue.",
+     "sources": [
+      "src/worker/main.py"
+     ],
+     "no_code": "The queue library's own loop; nothing of ours inside."
+    },
+    {
+     "id": "mailer",
+     "kind": "component",
+     "name": "Mailer",
+     "type": "Python module",
+     "purpose": "Writes and sends order emails.",
+     "sources": [
+      "src/worker/mailer.py"
+     ],
+     "drill_to": "mailer-code"
+    }
+   ],
+   "edges": [
+    {
+     "from": "reader",
+     "to": "mailer",
+     "label": "hands over jobs"
+    }
+   ]
+  },
+  {
+   "id": "mailer-code",
+   "title": "Mailer code",
+   "level": 4,
+   "parent": "worker-parts",
+   "nodes": [
+    {
+     "id": "compose",
+     "kind": "component",
+     "name": "compose_receipt",
+     "type": "Function",
+     "purpose": "Builds the receipt text for one order.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    },
+    {
+     "id": "send",
+     "kind": "component",
+     "name": "send_mail",
+     "type": "Function",
+     "purpose": "Hands the email to the email service.",
+     "sources": [
+      "src/worker/mailer.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "compose",
+     "to": "send",
+     "label": "passes the text"
+    }
+   ]
+  },
+  {
+   "id": "search-parts",
+   "title": "Search service parts",
+   "level": 3,
+   "parent": "containers",
+   "nodes": [
+    {
+     "id": "indexer",
+     "kind": "component",
+     "name": "Indexer",
+     "type": "Python module",
+     "purpose": "Keeps the search index up to date.",
+     "sources": [
+      "src/search/index.py"
+     ],
+     "drill_to": "indexer-code"
+    }
+   ],
+   "edges": []
+  },
+  {
+   "id": "indexer-code",
+   "title": "Indexer code",
+   "level": 4,
+   "parent": "search-parts",
+   "nodes": [
+    {
+     "id": "rebuild",
+     "kind": "component",
+     "name": "rebuild_index",
+     "type": "Function",
+     "purpose": "Reads every product into the index.",
+     "sources": [
+      "src/search/index.py"
+     ]
+    },
+    {
+     "id": "update",
+     "kind": "component",
+     "name": "update_product",
+     "type": "Function",
+     "purpose": "Changes one product in the index.",
+     "sources": [
+      "src/search/index.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "rebuild",
+     "to": "update",
+     "label": "reuses"
+    }
+   ]
+  }
+ ],
+ "intro": "A made-up online shop."
+}

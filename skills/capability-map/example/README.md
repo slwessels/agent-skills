@@ -1,47 +1,76 @@
 # Example shop: business capability map
 
-Status on 2026-12-31. Built in total: 54%.
+Reference as of 2027-01-02.
 
-Built: the share of a part's rules and steps that have tested code. A half-built one counts half.
+## Attract buyers (Customer)
 
-## Attract buyers (Customer, 60%)
+Buyers find a product and see what it costs.
 
-| Part | Built | What is there |
-|---|---|---|
-| Catalogue | 90% | Pages and search work |
-| Promotions | 30% | Discount codes only |
+| Part | What it does |
+|---|---|
+| 1.1 Catalogue | Lists and searches products with their details. |
+| 1.2 Promotions | Takes discount codes off the total. |
 
-## Take orders (Core, 68%)
+### 1.1 Catalogue
 
-| Part | Built | What is there |
-|---|---|---|
-| Basket | 85% | Add, change and remove items |
-| Payment | 50% | A stand-in provider |
+- **Product list**: Every product on sale, with price and picture.
+- **Search**: Finds products by the words typed.
 
-Risks and defects:
+### 1.2 Promotions
 
-- A slow payment reply can create a second order
+- **Discount codes**: A code takes an amount off the total.
+- **Validity**: A code works between its start and end date.
 
-## Fulfil orders (Core, 35%)
+## Take orders (Core)
 
-| Part | Built | What is there |
-|---|---|---|
-| Picking list | 70% | Printed list |
-| Courier booking | 0% | Not started |
+A buyer fills a basket and pays.
 
-## Run the platform (Support, 60%)
+| Part | What it does |
+|---|---|
+| 2.1 Basket | Lets a buyer add, change and remove items and see the total. |
+| 2.2 Payment | Takes the money through a payment provider. |
 
-| Part | Built | What is there |
-|---|---|---|
-| Build and deploy | 60% | Automatic tests, manual deploy |
+### 2.1 Basket
 
-## Open questions
+- **Change items**: Add, change the number or remove.
+- **Total**: Shows the sum and any discount.
 
-- Q1 (Take orders): Which payment provider do we use? Until answered: A stand-in
+### 2.2 Payment
 
-## Decisions
+- **Card payment**: The payment provider takes the card details.
+- **Confirmation**: The buyer sees the order number.
 
-- 2026-12-01 (All): One web app for buyers and staff.
+## Fulfil orders (Core)
+
+Paid orders are picked and sent.
+
+| Part | What it does |
+|---|---|
+| 3.1 Picking list | Gives staff the items to collect for paid orders. |
+| 3.2 Courier booking | Books a courier for each packed order. |
+
+### 3.1 Picking list
+
+- **Paid orders**: Only paid orders reach the list.
+- **Per shelf**: Items are grouped by where they are stored.
+
+### 3.2 Courier booking
+
+- **Booking**: One parcel per packed order.
+- **Tracking**: The courier's number is kept on the order.
+
+## Run the platform (Support)
+
+The team releases changes safely.
+
+| Part | What it does |
+|---|---|
+| 4.1 Build and deploy | Tests and releases each change. |
+
+### 4.1 Build and deploy
+
+- **Tests**: A change that fails a test is not released.
+- **Release**: One step puts the new version live.
 
 ## Business rules
 
@@ -49,4 +78,4 @@ Risks and defects:
 
 ## Key points
 
-- Only made-up data is used.
+- All names and data here are made up.

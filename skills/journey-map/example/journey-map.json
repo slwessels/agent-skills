@@ -1,27 +1,101 @@
 {
  "project": "Example shop",
- "as_of": "2026-12-31",
+ "as_of": "2027-01-02",
  "intro": "A made-up online shop, to show the shape of a journey map. All data in the pictures is made up.",
- "measure": "built means tested code, part built means some steps work.",
- "questions": [{"id": "Q1", "text": "Which payment provider do we use?"}],
  "journeys": [
-  {"id": "buyer", "name": "Buyer", "who": "A first-time buyer, from the first visit to the parcel.",
+  {
+   "id": "buyer",
+   "name": "Buyer",
+   "who": "A first-time buyer, from the first visit to the parcel.",
    "phases": [
-    {"name": "Choose", "steps": [
-     {"id": "browse", "name": "Browse the catalogue", "action": "Looks for one product.", "status": "built",
-      "screens": [{"file": "screens/catalogue.svg", "caption": "Catalogue", "channel": "Public website"}]}]},
-    {"name": "Pay", "steps": [
-     {"id": "basket", "name": "Check the basket", "action": "Checks items and total.", "status": "built",
-      "screens": [{"file": "screens/basket.svg", "caption": "Basket", "channel": "Public website"}]},
-     {"id": "pay", "name": "Pay", "action": "Enters payment details at the provider.", "status": "partial", "questions": ["Q1"],
-      "screens": [{"file": "screens/pay.svg", "caption": "Payment", "channel": "Public website"}],
-      "next": [{"to": "confirm", "when": "Paid"}, {"to": "basket", "when": "Payment fails"}]}]},
-    {"name": "Receive", "steps": [
-     {"id": "confirm", "name": "Get confirmation", "action": "Sees the order number.", "status": "built",
-      "screens": [{"file": "screens/confirm.svg", "caption": "Confirmation", "channel": "Public website"}]},
-     {"id": "track", "name": "Track the parcel", "action": "Follows the courier.", "status": "designed", "actions": ["Refresh", "Contact us"],
-      "warnings": ["The website promises tracking. It is not built."]},
-     {"id": "return", "name": "Return an item", "action": "Asks to send an item back.", "status": "none", "open": ["How many days does a buyer have?"]}]}]}
- ],
- "mismatches": [{"says": "Track every parcel live.", "rule": "Tracking is not built.", "ref": "Home page"}]
+    {
+     "name": "Choose",
+     "steps": [
+      {
+       "id": "browse",
+       "name": "Browse the catalogue",
+       "action": "Looks for one product.",
+       "screens": [
+        {
+         "file": "screens/catalogue.svg",
+         "caption": "Catalogue",
+         "channel": "Public website"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pay",
+     "steps": [
+      {
+       "id": "basket",
+       "name": "Check the basket",
+       "action": "Checks items and total.",
+       "screens": [
+        {
+         "file": "screens/basket.svg",
+         "caption": "Basket",
+         "channel": "Public website"
+        }
+       ]
+      },
+      {
+       "id": "pay",
+       "name": "Pay",
+       "action": "Enters payment details at the provider.",
+       "screens": [
+        {
+         "file": "screens/pay.svg",
+         "caption": "Payment",
+         "channel": "Public website"
+        }
+       ],
+       "next": [
+        {
+         "to": "confirm",
+         "when": "Paid"
+        },
+        {
+         "to": "basket",
+         "when": "Payment fails"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Receive",
+     "steps": [
+      {
+       "id": "confirm",
+       "name": "Get confirmation",
+       "action": "Sees the order number.",
+       "screens": [
+        {
+         "file": "screens/confirm.svg",
+         "caption": "Confirmation",
+         "channel": "Public website"
+        }
+       ]
+      },
+      {
+       "id": "track",
+       "name": "Track the parcel",
+       "action": "Follows the parcel with the courier.",
+       "actions": [
+        "Refresh",
+        "Contact us"
+       ]
+      },
+      {
+       "id": "return",
+       "name": "Return an item",
+       "action": "Asks to send an item back."
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }
