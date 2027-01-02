@@ -65,8 +65,12 @@
    "name": "Courier booking",
    "parent": "fulfil",
    "part": true,
-   "requirements": [],
-   "skip": "Not built",
+   "requirements": [
+    "REQ-FUL-2",
+    "REQ-FUL-3",
+    "REQ-FUL-4"
+   ],
+   "skip": "",
    "state": "none",
    "tests": []
   },
@@ -154,6 +158,34 @@
    "tests": [],
    "text": "Staff can print a picking list for paid orders."
   },
+  "REQ-FUL-2": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [],
+   "tests": [],
+   "text": "Staff can book a courier for a packed order."
+  },
+  "REQ-FUL-3": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [
+    "buyer.track"
+   ],
+   "tests": [],
+   "text": "A buyer can follow their parcel."
+  },
+  "REQ-FUL-4": {
+   "cap": "3.2",
+   "skip": "",
+   "state": "none",
+   "steps": [
+    "buyer.return"
+   ],
+   "tests": [],
+   "text": "A buyer can ask to return an item."
+  },
   "REQ-ORD-1": {
    "cap": "2.1",
    "skip": "",
@@ -234,16 +266,24 @@
    ]
   },
   "buyer.return": {
-   "caps": [],
+   "caps": [
+    "3.2"
+   ],
    "name": "Return an item",
-   "requirements": [],
+   "requirements": [
+    "REQ-FUL-4"
+   ],
    "state": "none",
    "tests": []
   },
   "buyer.track": {
-   "caps": [],
+   "caps": [
+    "3.2"
+   ],
    "name": "Track the parcel",
-   "requirements": [],
+   "requirements": [
+    "REQ-FUL-3"
+   ],
    "state": "none",
    "tests": []
   }

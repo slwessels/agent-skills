@@ -6,7 +6,7 @@ Depth: 4 (levels 1 to 4).
 
 Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09
 
-A made-up online shop. Built shows the share of each part's steps that have tested code.
+A made-up online shop.
 
 ## How to open the diagrams
 
@@ -14,8 +14,6 @@ A made-up online shop. Built shows the share of each part's steps that have test
 - Or serve the folder and open the address it prints: run `python3 -m http.server` in this folder.
 - GitHub shows the source of an HTML file, not the page. Open the file from your own computer or serve it.
 - Nothing is loaded from the internet; the page is one file.
-
-A claim the code could not prove is marked [UNVERIFIED].
 
 ## Index
 
@@ -35,7 +33,7 @@ Parts:
 - **Web shop** (system, Software system): Sells products online: catalogue, orders, payments and emails. Opens: Level 2: Containers.
 - **Payment provider** (external, External system): Takes card payments for orders.
 - **Email service** (external, External system): Sends order emails to customers.
-- **Courier** (external, External system): Collects parcels. [UNVERIFIED] The link to the courier was not found in the code.
+- **Courier** (external, External system): Collects parcels.
 
 Connections:
 
@@ -53,8 +51,6 @@ Sources:
 - `src/api/payments.py`
 - `src/worker/mailer.py`
 
-Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09
-
 ## Level 2: Containers
 
 Containers: the separately running or deployable parts and how they talk to each other.
@@ -62,13 +58,13 @@ Containers: the separately running or deployable parts and how they talk to each
 Parts:
 
 - **Customer** (person, Person): Browses the shop and places orders.
-- **Web app** (container, Browser app): The pages the customer sees. Built: 80%. Open: Which payment provider do we use?.
-- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Built: 60%. Opens: Level 3: Shop API parts.
+- **Web app** (container, Browser app): The pages the customer sees.
+- **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Opens: Level 3: Shop API parts.
 - **Background worker** (container, Python process): Sends emails and other slow jobs from a queue.
 - **Shop database** (store, SQL database): Products, orders and customers.
 - **Payment provider** (external, External system): Takes card payments for orders.
 - **Email service** (external, External system): Sends order emails to customers.
-- **Search service** (container, Planned service): Will let buyers search the catalogue. Planned, not built. Built: 0%.
+- **Search service** (container, Search index): Lets buyers search the catalogue.
 
 Connections:
 
@@ -79,7 +75,7 @@ Connections:
 - Shop API to Background worker: queues jobs
 - Background worker to Shop database: reads, writes
 - Background worker to Email service: sends emails
-- Web app to Search service: will search
+- Web app to Search service: searches
 
 Sources:
 
@@ -91,8 +87,6 @@ Sources:
 - `src/web/`
 - `src/worker/mailer.py`
 - `src/worker/main.py`
-
-Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09
 
 ## Level 3: Shop API parts
 
@@ -127,8 +121,6 @@ Sources:
 - `src/api/payments.py`
 - `src/api/queue.py`
 
-Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09
-
 ## Level 4: Orders code
 
 Code: the classes or functions inside one component.
@@ -154,5 +146,3 @@ Sources:
 - `src/api/orders.py`
 - `src/api/payments.py`
 - `src/api/queue.py`
-
-Last checked against commit a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 on 2026-12-09

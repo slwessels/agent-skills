@@ -34,10 +34,12 @@ CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SHA_RE = re.compile(r"^[0-9a-f]{7,64}$")
 
 
-def _keys(d, required, optional, where, errs):
+def _keys(d, required, optional, where, errs, progress=()):
     for k in d:
         if k in COORD_KEYS:
             errs.append(f"{where}: '{k}' is a coordinate; the model holds no coordinates, the generator places everything")
+        elif k in progress:
+            errs.append(f"{where}: '{k}' is progress, not reference: move it to progress.json (build-progress skill, --split)")
         elif k not in required and k not in optional:
             errs.append(f"{where}: unknown key '{k}'")
     for k in required:
@@ -74,7 +76,7 @@ def validate(model):
     if not isinstance(model, dict):
         return ["architecture.json must hold one object"]
     errs = []
-    _keys(model, ("project", "depth", "last_checked", "levels"), ("intro", "kpis", "links"), "model", errs)
+    _keys(model, ("project", "depth", "last_checked", "levels"), ("intro", "links"), "model", errs, ("kpis",))
     links = model.get("links", [])
     if not isinstance(links, list) or len(links) > 6 or not all(
             isinstance(x, dict) and set(x) == {"label", "href"} and isinstance(x["label"], str) and 0 < len(x["label"]) <= 40
@@ -82,11 +84,6 @@ def validate(model):
         errs.append("model: 'links' is at most 6 items of {label, href (relative or https)}")
     _text(model, "project", "model", errs, 60)
     _text(model, "intro", "model", errs, 300)
-    kpis = model.get("kpis", [])
-    if not isinstance(kpis, list) or len(kpis) > 6 or not all(
-            isinstance(k, dict) and set(k) == {"value", "label"} and all(isinstance(v, str) for v in k.values())
-            and len(k["value"]) <= 12 and len(k["label"]) <= 40 for k in kpis):
-        errs.append("model: 'kpis' is at most 6 items of {value (12 characters), label (40 characters)}")
     depth = model.get("depth")
     if "depth" in model and (not _int(depth) or not 1 <= depth <= 4):
         errs.append("model: 'depth' must be a whole number from 1 to 4")
@@ -157,7 +154,7 @@ def _check_nodes(lv, where, errs):
         if isinstance(nid, str) and ID_RE.match(nid):
             w = f"{where}, node '{nid}'"
         _keys(n, ("id", "kind", "name", "type", "purpose", "sources"),
-              ("drill_to", "built", "planned", "open", "screens", "capabilities"), w, errs)
+              ("drill_to", "screens", "capabilities"), w, errs, ("built", "planned", "open"))
         _check_extras(n, w, errs)
         if "id" in n:
             if not (isinstance(nid, str) and ID_RE.match(nid)):
@@ -182,16 +179,9 @@ def _check_nodes(lv, where, errs):
 
 
 def _check_extras(n, w, errs):
-    if "built" in n and not (_int(n["built"]) and 0 <= n["built"] <= 100):
-        errs.append(f"{w}: 'built' must be a whole number from 0 to 100")
-    if "planned" in n and not isinstance(n["planned"], bool):
-        errs.append(f"{w}: 'planned' must be true or false")
     caps = n.get("capabilities", [])
     if not isinstance(caps, list) or len(caps) > 12 or not all(isinstance(x, str) and THEME.SUB_ID.match(x) for x in caps):
         errs.append(f"{w}: 'capabilities' is at most 12 capability or part ids")
-    o = n.get("open", [])
-    if not isinstance(o, list) or len(o) > 10 or not all(isinstance(x, str) and x.strip() and len(x) <= 240 for x in o):
-        errs.append(f"{w}: 'open' is at most 10 lines of text (240 characters each)")
     sc = n.get("screens", [])
     if not isinstance(sc, list) or len(sc) > 8 or not all(
             isinstance(x, dict) and set(x) == {"file", "caption"} and all(isinstance(v, str) and v.strip() for v in x.values())
@@ -321,9 +311,8 @@ def _page_data(model, trace):
                  "d": src["purpose"], "srcs": src["sources"]}
             if src.get("drill_to"):
                 d["to"] = src["drill_to"]
-            for key in ("built", "planned", "open", "screens"):
-                if key in src:
-                    d[key] = src[key]
+            if "screens" in src:
+                d["screens"] = src["screens"]
             if src.get("capabilities"):
                 d["caps"] = [_cap_ref(trace, c) for c in src["capabilities"]]
             nodes.append(d)
@@ -340,8 +329,7 @@ def _cap_ref(trace, cid):
     href = trace["pages"].get("capabilities")
     if href:
         href = f"{href.split('#')[0]}#{'part-' if t.get('part') else 'cap-'}{cid}"
-    return {"name": t.get("name", cid), "href": href, "state": THEME.STATES.get(t.get("state")),
-            "reqs": len(t.get("requirements", []))}
+    return {"name": t.get("name", cid), "href": href, "reqs": len(t.get("requirements", []))}
 
 
 def screen_files(model):
@@ -367,7 +355,6 @@ aside{display:flex;flex-direction:column;gap:.8rem}
 .levels button{cursor:pointer;color:var(--ink)}.levels [aria-current]{background:var(--deep);color:var(--hl);border-color:var(--deep);font-weight:700}
 .btn{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .9rem;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
 .link{background:none;border:0;padding:.3rem 0;color:var(--link);cursor:pointer;text-align:left;text-decoration:underline}
-.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.meter span{display:block;height:100%;background:var(--mark)}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
 .key{display:flex;flex-wrap:wrap;gap:.35rem .8rem;font-size:.78rem;color:var(--muted)}.key i{display:inline-block;width:14px;height:11px;border-radius:3px;margin-right:.3rem;border:1px solid var(--line)}
 @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}"""
@@ -428,7 +415,7 @@ function layout(sc,W){
   var w=Math.min(250,Math.floor((x1-x0-gap*(per-1))/per),W<500?x1-x0-40:250);
   for(var i=0;i<items.length;i+=per){var line=items.slice(i,i+per),h=0;
    line.forEach(function(it){var n=it.n;it.w=w;it.name=wrap(n.name,w-24,15,700,3);it.sub=wrap(n.type,w-24,12,400,2);
-    it.h=22+16+it.name.length*18+it.sub.length*15+(n.built!=null?16:0)+(n.to&&!it.ghost?22:0);h=Math.max(h,it.h)});
+    it.h=22+16+it.name.length*18+it.sub.length*15+(n.to&&!it.ghost?22:0);h=Math.max(h,it.h)});
    var x=x0+(x1-x0-(line.length*w+(line.length-1)*gap))/2;
    line.forEach(function(it){it.x=x;it.y=y;it.h=h;pos[it.id]=it;x+=w+gap});y+=h+vgap;rows.push(line)}}
  place(top,pad,W-pad);
@@ -482,24 +469,21 @@ function draw(sc,W){
  var out="";sc.list.forEach(function(it){var n=it.n,p=lay.pos[it.id];if(!p)return;var go=n.to&&!it.ghost,x=it.x,y=it.y,w=it.w,h=it.h;
   var fill=it.ghost?"var(--bg)":"var(--"+n.k+")",ink=it.ghost?"var(--ink)":"var(--"+n.k+"-ink)",stroke=it.ghost?"var(--edge)":"var(--"+n.k+"-edge)";
   var label=n.name+", "+n.type+(go?". Press Enter to zoom in.":". Press Enter for details.");
-  var s='<g class="node'+(go?" go":"")+'" data-id="'+esc(it.id)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"><rect class="box" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(n.k==="person"?28:10)+'" style="fill:'+fill+";stroke:"+stroke+'"'+(n.planned||it.ghost?' stroke-dasharray="7 5"':"")+"/>";
-  var th=16+it.name.length*18+it.sub.length*15+(n.built!=null?16:0)+(go?22:0),ty=y+(h-th)/2+11,cx=x+w/2;
+  var s='<g class="node'+(go?" go":"")+'" data-id="'+esc(it.id)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"><rect class="box" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(n.k==="person"?28:10)+'" style="fill:'+fill+";stroke:"+stroke+'"'+(it.ghost?' stroke-dasharray="7 5"':"")+"/>";
+  var th=16+it.name.length*18+it.sub.length*15+(go?22:0),ty=y+(h-th)/2+11,cx=x+w/2;
   function line(t,size,weight,cls,op){s+='<text x="'+cx+'" y="'+ty+'" text-anchor="middle" font-size="'+size+'" font-weight="'+weight+'" opacity="'+op+'"'+(cls?' class="'+cls+'"':"")+' style="fill:'+ink+'">'+esc(t)+"</text>"}
   line((it.ghost?"Neighbour: ":"")+KIND[n.k],10.5,400,"",.85);ty+=19;
   it.name.forEach(function(t){line(t,15,700,"nm",1);ty+=18});
   it.sub.forEach(function(t){line(t,12,400,"",.9);ty+=15});
-  if(n.built!=null){var bw=Math.min(w-60,110),bx=x+(w-bw-34)/2;s+='<rect x="'+bx+'" y="'+(ty-7)+'" width="'+bw+'" height="7" rx="3.5" style="fill:'+ink+'" opacity=".25"/><rect x="'+bx+'" y="'+(ty-7)+'" width="'+(bw*n.built/100)+'" height="7" rx="3.5" style="fill:'+ink+'"/><text x="'+(bx+bw+6)+'" y="'+ty+'" font-size="11" font-weight="700" style="fill:'+ink+'">'+n.built+"%</text>";ty+=16}
   if(go){s+='<rect x="'+(cx-46)+'" y="'+(ty-9)+'" width="92" height="19" rx="9.5" style="fill:var(--accent)"/><text x="'+cx+'" y="'+(ty+5)+'" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--accent-ink)">\u2295 zoom in</text>'}
   out+=s+"</g>"});
  return '<svg viewBox="0 0 '+W+" "+lay.H+'" role="group" aria-label="Diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker></defs>'+bnd+paths+out+labels+"</svg>"}
 
-function chips(n){return n.caps?'<h4>Capabilities</h4><div class="chips">'+n.caps.map(function(c){var t=esc(c.name)+(c.reqs?" \u00b7 "+c.reqs+" req"+(c.reqs>1?"s":"")+", "+esc(c.state||"No test").toLowerCase():"");
+function chips(n){return n.caps?'<h4>Capabilities</h4><div class="chips">'+n.caps.map(function(c){var t=esc(c.name)+(c.reqs?" \u00b7 "+c.reqs+" req"+(c.reqs>1?"s":""):"");
  return c.href?'<a class="chip" href="'+esc(c.href)+'">'+t+"</a>":'<span class="chip">'+t+"</span>"}).join("")+"</div>":""}
-function about(n,group){var h=(n.d?"<p>"+esc(n.d)+"</p>":"")+(n.planned?"<p><strong>Planned, not built.</strong></p>":"");
- if(n.built!=null)h+="<p>Built: <strong>"+n.built+'%</strong></p><div class="meter"><span style="width:'+Number(n.built)+'%"></span></div>';
+function about(n,group){var h=n.d?"<p>"+esc(n.d)+"</p>":"";
  h+=chips(n);
  if(n.screens&&n.screens.length)h+='<h4>Screens</h4><div class="shots">'+n.screens.map(function(x){return '<button type="button" class="shot" data-g="'+esc(group)+'" data-c="'+esc(x.caption)+'"><img data-f="'+esc(x.file)+'" alt="'+esc(x.caption)+'"><span>'+esc(x.caption)+"</span></button>"}).join("")+"</div>";
- if(n.open&&n.open.length)h+="<h4>Open points</h4><ul>"+n.open.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+"</ul>";
  if(n.srcs&&n.srcs.length)h+="<h4>Sources</h4><ul>"+n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join("")+"</ul>";
  return h}
 function select(gid,scroll){
@@ -533,7 +517,7 @@ function render(anim){
  for(var i=1;i<=D.depth;i++)steps+=i===v.level?'<span aria-current="step">'+i+". "+names[i-1]+"</span>":t[i-1]?'<button type="button" data-go="'+esc(hash(t[i-1]))+'">'+i+". "+names[i-1]+"</button>":"<span>"+i+". "+names[i-1]+"</span>";
  var kinds={};current.list.forEach(function(x){if(!x.ghost)kinds[x.n.k]=1});
  $("about").innerHTML="<h3>"+esc(pn?pn.name:v.title)+'</h3><div class="levels">'+steps+"</div>"+(pn?about(pn,"level"):"")
-  +'<h4>Key</h4><div class="key">'+Object.keys(kinds).map(function(k){return '<span><i style="background:var(--'+k+')"></i>'+KIND[k]+"</span>"}).join("")+"<span>Dashed: planned, or a neighbour from the level above</span></div>"
+  +'<h4>Key</h4><div class="key">'+Object.keys(kinds).map(function(k){return '<span><i style="background:var(--'+k+')"></i>'+KIND[k]+"</span>"}).join("")+"<span>Dashed: a neighbour from the level above</span></div>"
   +'<h4>All views</h4><ul>'+D.order.map(function(id){var p=parentNode(id);return '<li><button type="button" class="link" data-go="'+esc(hash(id))+'">'+V[id].level+". "+esc(V[id].title)+(p?" ("+esc(p.name)+")":"")+"</button></li>"}).join("")+"</ul>";
  window.diagramFill($("about"));
  document.title=v.title+" - "+D.project;
@@ -579,16 +563,11 @@ def render_html(model, theme=None, screens=None, linked=False, trace=None):
         if trace["pages"].get(k)]
     if links:
         header += "<p>" + " &middot; ".join(f'<a href="{THEME.esc(h)}">{THEME.esc(t)}</a>' for t, h in links) + "</p>"
-    if model.get("kpis"):
-        header += '<div class="kpis">' + "".join(
-            f'<div><b>{THEME.esc(k["value"])}</b>{THEME.esc(k["label"])}</div>' for k in model["kpis"]) + "</div>"
     body = ('<div class="layout"><section class="stage"><div class="title" id="vtitle" aria-live="polite"></div><div id="dia">'
             '<noscript><p>This page draws its diagram with a script. README.md next to it has the same facts as text.</p>'
             '</noscript></div></section><aside><div class="card" id="sel"></div><div class="card" id="about"></div></aside></div>')
-    lc = model["last_checked"]
-    foot = (f"Made from architecture.json by gen_arch.py. Last checked against commit {THEME.esc(lc['commit'])} on "
-            f"{THEME.esc(lc['date'])}. " + ("Screenshots load from the files next to this page." if linked and screens
-                                            else "Nothing is loaded from outside this file."))
+    foot = f"Reference as of {THEME.esc(model['last_checked']['date'])}." + (
+        " Screenshots load from the files next to this page." if linked and screens else "")
     script = SCRIPT.replace("@@DATA@@", THEME.embed(_page_data(model, trace)))
     return THEME.page(f"{title} architecture", theme, header, "", body, foot, CSS, screens, script)
 
@@ -616,7 +595,6 @@ def render_readme(model, linked=False):
            "on a box of the level above. `index.html` is the diagram page. This file says the same in words.", "",
            f"Depth: {model['depth']} (levels 1 to {model['depth']}).", "", last, "",
            *([_md(model["intro"]), ""] if model.get("intro") else []),
-           *([", ".join(f"{_md(k['value'])} {_md(k['label'])}" for k in model["kpis"]) + ".", ""] if model.get("kpis") else []),
            "## How to open the diagrams", "",
            "- Double-click `index.html` to open it in your browser. Point at a box to see what it is and where it "
            "comes from. A box marked `zoom in` opens the next level; `Up one level` or the browser Back button goes up again.",
@@ -624,7 +602,6 @@ def render_readme(model, linked=False):
            "- GitHub shows the source of an HTML file, not the page. Open the file from your own computer or serve it.",
            "- Nothing is loaded from the internet; " + ("screenshots load from the files next to the page, so keep the "
                                                  "folder together." if linked else "the page is one file."), "",
-           "A claim the code could not prove is marked [UNVERIFIED].", "",
            "## Index", ""]
     out += [f"- {_md(title[lv['id']])}" for lv in levels]
     out.append("")
@@ -633,12 +610,6 @@ def render_readme(model, linked=False):
         out += [f"## {_md(title[lv['id']])}", "", LEVEL_TEXT[lv["level"]], "", "Parts:", ""]
         for n in lv["nodes"]:
             line = f"- **{_md(n['name'])}** ({_md(n['kind'])}, {_md(n['type'])}): {_md(n['purpose'])}"
-            if n.get("planned"):
-                line += " Planned, not built."
-            if "built" in n:
-                line += f" Built: {n['built']}%."
-            if n.get("open"):
-                line += " Open: " + "; ".join(_md(x) for x in n["open"]) + "."
             if n.get("drill_to"):
                 line += f" Opens: {_md(title[n['drill_to']])}."
             out.append(line)
@@ -649,7 +620,7 @@ def render_readme(model, linked=False):
         srcs = sorted({s for n in lv["nodes"] for s in n["sources"]})
         out += ["", "Sources:", ""]
         out += [f"- `{s.replace(chr(96), chr(39))}`" for s in srcs] or ["- none listed"]
-        out += ["", last, ""]
+        out.append("")
     return "\n".join(out)
 
 
@@ -690,6 +661,8 @@ def main(argv):
     if lost:
         return _fail(lost)
     page, readme = render_html(model, theme, screens, link, trace), render_readme(model, link and bool(screens))
+    for line in THEME.leftovers(model):
+        print(f"gen_arch: check {line}", file=sys.stderr)
     try:
         THEME.write(folder, page, readme)
     except ValueError as e:

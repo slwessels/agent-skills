@@ -1,11 +1,11 @@
 ---
 name: architecture-docs
-description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. Boxes can carry screenshots, build progress, open points and a planned marker, and the page takes the project's own colours, fonts and logo. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) checks it and writes a page that places the boxes to fit the screen, zooms into a box on one click, and works on a phone. Use when asked to document, draw or refresh a project's architecture, for a C4 diagram or build map, or to check whether the architecture docs are out of date.
+description: Create and keep up to date the C4 architecture docs of a software project as one self-contained HTML page you can drill down through (level 1 System Context, 2 Containers, 3 Components, 4 Code), plus a plain-language README. A pure reference of the agreed design with no build status; boxes can carry screenshots, and the page takes the project's own colours, fonts and logo. Default depth is 4 (Code); go lower only when asked. You write a small JSON model of what the code does; the bundled Python script (standard library only, no network) checks it and writes a page that places the boxes to fit the screen, zooms into a box on one click, and works on a phone. Use when asked to document, draw or refresh a project's architecture, for a C4 diagram, or to check whether the architecture docs are out of date. For a build map or status, use build-progress.
 ---
 
 # Architecture docs with the C4 model (https://c4model.com/)
 
-Create the docs on the first run. On later runs, update only what changed. Facts come from the code.
+Create the docs on the first run. On later runs, update only what changed. Facts come from the code and the agreed design.
 
 You do not draw. You read the code and write one model file, `architecture.json`. The bundled script `gen_arch.py` (next to this file) checks it and writes `index.html` (the diagram page) and `README.md` (the same facts in plain words). The page places the boxes itself.
 
@@ -26,7 +26,12 @@ Deployment and request-flow (dynamic) diagrams are extras, not levels. Write the
 - `index.html` and `README.md`: written by the script. Never edit them by hand; change the model and run the script again.
 
 ## One simple view
-Make one model that a new reader understands in a minute. Do not make a second model for the same system (for example one per branch). Show work that does not exist yet in the same model, marked `planned`. Keep names and purposes short and exact; simple must not mean wrong.
+Make one model that a new reader understands in a minute. Do not make a second model for the same system (for example one per branch). Keep names and purposes short and exact; simple must not mean wrong.
+
+## A reference, not a status report
+- Show the agreed current design: parts that are agreed but not yet built appear like any other.
+- No build percentages, planned marks, open points, previous versions (such as the language or system that is being replaced), migration steps or rollout notes. Those go in `progress.json` (`build-progress` skill). A part that the design still uses stays, whatever it is written in.
+- The script refuses the old keys and prints a `check` line for text that reads like progress or history.
 
 ## The model
 One JSON object. Strict: a key that is not listed here is refused. Never write coordinates (no x, y, width, height, points): the script places everything.
@@ -39,8 +44,8 @@ One JSON object. Strict: a key that is not listed here is refused. Never write c
 - An edge has `from`, `to` (node ids in the same level) and `label`: 1 to 4 words, verb first ("clones, fetches"), or empty.
 
 Optional keys (add them only when you have the fact):
-- On the model: `intro` (one or two sentences shown in the header) and `kpis` (at most 6 of `{"value": "68%", "label": "built"}`).
-- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `built` (0 to 100), `planned` (true: drawn dashed), `open` (at most 10 short open questions or defects), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links with their test state).
+- On the model: `intro` (one or two sentences shown in the header).
+- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links).
 
 ```json
 {
@@ -84,9 +89,6 @@ Rules the script enforces (it exits 1 and names each fault):
 ## Screenshots in the levels
 Put the pictures in a `screens/` folder next to the model (png, jpg, webp or svg, at most 2 MB each). Attach each to the box that shows that screen, at the level where a reader looks for it. Use only screens with made-up data: look at every picture before you add it, and leave out one that shows a real person, account, key or internal address. The script embeds the pictures in the page; `--link-screens` links the files instead (smaller page, but keep the folder with it).
 
-## Build progress
-Set `built` only from evidence you read (code, tests, a work list). A part that is half built counts half. Say how you counted in `intro`. If you cannot tell, leave `built` out.
-
 ## Styling (an input, never hard-coded)
 The project's look comes from `theme.json` in the docs folder, or `--theme <file>`. Ask for the colours, fonts and logo, or take them from the project's own stylesheet or brand files, and say where you took them from. All keys are optional. `brand` (the header and dark blocks) and `accent` (highlights) set most of the look. For a dark page add `"mode": "dark"`: the dark surfaces are worked out from `brand`, or set them under `"dark"`. Text colours are adjusted until they can be read. See `kit.py` for the full list.
 
@@ -104,25 +106,25 @@ Open `index.html` in a browser at desktop width and at phone width. Zoom into ev
 
 ## Facts
 - Facts come from the code, config and existing docs you read. Name the source in `sources`. Write in plain language: short sentences, no jargon without a gloss.
-- Anything you cannot verify from the code is marked `[UNVERIFIED]` at the start of its `purpose`. Never invent a user, system, link or reason.
+- What you cannot verify from the code or the agreed design does not go in the model: record it as a gap in `progress.json`. Never invent a user, system, link or reason.
 - Never write secrets, tokens, keys, passwords, real data, personal names or addresses, host names, internal URLs, customer facts or private business facts. Describe a thing by its role ("the payment provider", "the database"), and use made-up names only when an example is needed. If you meet such a value while reading, leave it out and do not copy it.
 
 ## First run (no docs yet)
-Read the repo: entry points, build and run files, dependency files, config, folder layout, tests. Write `architecture.json` for the depth, run the script, fix what it reports. Put every uncertain item under `[UNVERIFIED]`.
+Read the repo: entry points, build and run files, dependency files, config, folder layout, tests. Write `architecture.json` for the depth, run the script, fix what it reports. Put every uncertain item in `progress.json` as a gap or a question.
 
 ## Later runs (docs exist)
 1. Read `architecture.json` and its `last_checked` commit. See what changed in the code since then (`git diff --stat <commit> HEAD`, then the real files).
 2. Change only what differs from the code. Do not rewrite names or text for style. Leave true text alone.
-3. Move `last_checked` (commit and date) to the commit you read only after you have checked the model against the code. It is one commit for the whole model, so check every level you keep; mark what you could not check `[UNVERIFIED]`.
+3. Move `last_checked` (commit and date) to the commit you read only after you have checked the model against the code. It is one commit for the whole model, so check every level you keep; record what you could not check as a gap in `progress.json`.
 4. If the request asks for a lower depth than the model has, leave the model's `depth` and deeper levels as they are and say so. If it is higher, add the new levels and raise `depth`.
-5. Fix wrong claims, remove things that no longer exist, and mark anything you can no longer verify `[UNVERIFIED]`.
+5. Fix wrong claims, remove things that no longer exist, and record anything you can no longer verify as a gap in `progress.json`.
 6. Run the script again so `index.html` and `README.md` match the model.
 
 ## The change description
-Say what changed and why: one line per level (changed or left alone, and the code change behind it), the depth used, the commit checked against, and the list of `[UNVERIFIED]` items. If only `last_checked` moved, say that.
+Say what changed and why: one line per level (changed or left alone, and the code change behind it), the depth used, the commit checked against, and what went to `progress.json` as unverified. If only `last_checked` moved, say that.
 
 ## Before you finish
-Every box and line appears in the code, or is marked `planned` with a source that plans it. The script ran clean on the final model. `index.html` and `README.md` are the script's output and are committed with the model. No secret-shaped text. The depth is 4 unless the request asked for less.
+Every box and line appears in the code, or in a source that states the agreed design. The script ran clean on the final model. `index.html` and `README.md` are the script's output and are committed with the model. No secret-shaped text. The depth is 4 unless the request asked for less.
 
 ## If you run inside a review workflow
 Make the change as a branch and pull request into the project's development branch. Never answer your own questions or merge your own work.

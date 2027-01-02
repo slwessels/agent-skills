@@ -43,10 +43,10 @@ class Check(unittest.TestCase):
         self.assertFalse((self.folder / "trace.json").exists())
 
     def test_gap_is_reported_and_still_written(self):
-        self.registry(lambda r: r.update(skips=[x for x in r["skips"] if x["id"] != "3.2"]))
+        self.registry(lambda r: r.update(skips=[x for x in r["skips"] if x["id"] != "3.1"]))
         done = self.run_check()
         self.assertEqual(done.returncode, 1)
-        self.assertIn("capability '3.2'", done.stderr)
+        self.assertIn("capability '3.1'", done.stderr)
         self.assertEqual(self.trace()["requirements"]["REQ-CAT-1"]["state"], "written")
 
     def test_example_passes_and_check_detects_stale_files(self):
@@ -54,6 +54,13 @@ class Check(unittest.TestCase):
         self.assertEqual(self.run_check("--check").returncode, 0)
         (self.folder / "matrix.md").write_text("old", encoding="utf-8")
         self.assertIn("out of date", self.run_check("--check").stderr)
+
+    def test_without_progress_everything_counts_as_built(self):
+        (self.folder.parent / "progress/progress.json").unlink()
+        done = self.run_check()
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("requirement 'REQ-FUL-2': no running test", done.stderr)
+        self.assertIn("step 'buyer.track'", done.stderr)
 
     def test_unknown_tag(self):
         self.spec("test('x @req:REQ-NOPE', async () => {});\n")

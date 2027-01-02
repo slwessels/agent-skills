@@ -1,0 +1,122 @@
+{
+ "project": "Example shop",
+ "as_of": "2027-01-02",
+ "measure": "Built: the share of a part's rules and steps that have code with tests; a half-built one counts half.",
+ "parts": {
+  "1.1": {
+   "built": 90,
+   "note": "Pages and search work",
+   "tested": 85
+  },
+  "1.2": {
+   "built": 30,
+   "note": "Discount codes only",
+   "tested": 0
+  },
+  "2.1": {
+   "built": 85,
+   "note": "Add, change and remove items",
+   "tested": 80
+  },
+  "2.2": {
+   "built": 50,
+   "note": "A stand-in provider",
+   "tested": 40
+  },
+  "3.1": {
+   "built": 70,
+   "note": "Printed list",
+   "tested": 0
+  },
+  "3.2": {
+   "built": 0,
+   "note": "Not started",
+   "tested": 0
+  },
+  "4.1": {
+   "built": 60,
+   "note": "Automatic tests, manual deploy"
+  }
+ },
+ "steps": {
+  "buyer.browse": {
+   "status": "built"
+  },
+  "buyer.basket": {
+   "status": "built"
+  },
+  "buyer.pay": {
+   "status": "partial"
+  },
+  "buyer.confirm": {
+   "status": "built"
+  },
+  "buyer.track": {
+   "status": "designed"
+  },
+  "buyer.return": {
+   "status": "none"
+  }
+ },
+ "boxes": {
+  "containers/web": {
+   "built": 80
+  },
+  "containers/api": {
+   "built": 60
+  },
+  "containers/search": {
+   "built": 0,
+   "planned": true
+  }
+ },
+ "gaps": [
+  {
+   "text": "A slow payment reply can create a second order",
+   "on": "order"
+  },
+  {
+   "text": "The website promises tracking. It is not built.",
+   "on": "buyer.track"
+  },
+  {
+   "text": "How many days does a buyer have?",
+   "on": "buyer.return"
+  },
+  {
+   "text": "Which payment provider do we use?",
+   "on": "containers/web"
+  },
+  {
+   "text": "No courier is connected.",
+   "on": "3.2",
+   "severity": "medium"
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "text": "Which payment provider do we use?",
+   "until": "A stand-in",
+   "on": "order"
+  }
+ ],
+ "decisions": [
+  {
+   "date": "2026-12-01",
+   "text": "One web app for buyers and staff.",
+   "on": "all"
+  }
+ ],
+ "wording": [
+  {
+   "says": "Track every parcel live.",
+   "rule": "Tracking is not built.",
+   "ref": "Home page"
+  }
+ ],
+ "not_in_total": [
+  "run"
+ ],
+ "intro": "A made-up online shop."
+}

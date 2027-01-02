@@ -1,47 +1,33 @@
 # Example shop: business capability map
 
-Status on 2026-12-31. Built in total: 54%.
+Reference as of 2027-01-02.
 
-Built: the share of a part's rules and steps that have tested code. A half-built one counts half.
+## Attract buyers (Customer)
 
-## Attract buyers (Customer, 60%)
+| Part | What it does |
+|---|---|
+| 1.1 Catalogue | Lists and searches products with their details. |
+| 1.2 Promotions | Takes discount codes off the total. |
 
-| Part | Built | What is there |
-|---|---|---|
-| Catalogue | 90% | Pages and search work |
-| Promotions | 30% | Discount codes only |
+## Take orders (Core)
 
-## Take orders (Core, 68%)
+| Part | What it does |
+|---|---|
+| 2.1 Basket | Lets a buyer add, change and remove items and see the total. |
+| 2.2 Payment | Takes the money through a payment provider. |
 
-| Part | Built | What is there |
-|---|---|---|
-| Basket | 85% | Add, change and remove items |
-| Payment | 50% | A stand-in provider |
+## Fulfil orders (Core)
 
-Risks and defects:
+| Part | What it does |
+|---|---|
+| 3.1 Picking list | Gives staff the items to collect for paid orders. |
+| 3.2 Courier booking | Books a courier for each packed order. |
 
-- A slow payment reply can create a second order
+## Run the platform (Support)
 
-## Fulfil orders (Core, 35%)
-
-| Part | Built | What is there |
-|---|---|---|
-| Picking list | 70% | Printed list |
-| Courier booking | 0% | Not started |
-
-## Run the platform (Support, 60%)
-
-| Part | Built | What is there |
-|---|---|---|
-| Build and deploy | 60% | Automatic tests, manual deploy |
-
-## Open questions
-
-- Q1 (Take orders): Which payment provider do we use? Until answered: A stand-in
-
-## Decisions
-
-- 2026-12-01 (All): One web app for buyers and staff.
+| Part | What it does |
+|---|---|
+| 4.1 Build and deploy | Tests and releases each change. |
 
 ## Business rules
 
@@ -49,4 +35,4 @@ Risks and defects:
 
 ## Key points
 
-- Only made-up data is used.
+- All names and data here are made up.

@@ -45,8 +45,15 @@ class Generator(unittest.TestCase):
     def test_screen_outside_folder_is_refused(self):
         self.refused(lambda m: m["journeys"][0]["phases"][0]["steps"][0]["screens"][0].update(file="../../secret.png"), "is outside")
 
-    def test_unknown_question_is_refused(self):
-        self.refused(lambda m: m["journeys"][0]["phases"][0]["steps"][0].update(questions=["Q99"]), "Q99")
+    def test_progress_is_refused(self):
+        self.refused(lambda m: m["journeys"][0]["phases"][0]["steps"][0].update(status="built"), "is progress, not reference")
+        self.refused(lambda m: m.update(mismatches=[]), "is progress, not reference")
+
+    def test_page_holds_no_status(self):
+        done, docs = self.run_on()
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        for word in ("Not built", "Part built", "Open</span>", "Wording"):
+            self.assertNotIn(word, page)
 
 if __name__ == "__main__":
     unittest.main()

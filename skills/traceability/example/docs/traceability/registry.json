@@ -35,6 +35,27 @@
    "id": "REQ-FUL-1",
    "text": "Staff can print a picking list for paid orders.",
    "capability": "3.1"
+  },
+  {
+   "id": "REQ-FUL-2",
+   "text": "Staff can book a courier for a packed order.",
+   "capability": "3.2"
+  },
+  {
+   "id": "REQ-FUL-3",
+   "text": "A buyer can follow their parcel.",
+   "capability": "3.2",
+   "steps": [
+    "buyer.track"
+   ]
+  },
+  {
+   "id": "REQ-FUL-4",
+   "text": "A buyer can ask to return an item.",
+   "capability": "3.2",
+   "steps": [
+    "buyer.return"
+   ]
   }
  ],
  "skips": [
@@ -53,10 +74,6 @@
   {
    "id": "3.1",
    "reason": "Checked by hand until the staff screen exists"
-  },
-  {
-   "id": "3.2",
-   "reason": "Not built"
   },
   {
    "id": "run",

@@ -226,12 +226,14 @@ class Check:
     def add(self, where, msg):
         self.errs.append(f"{where}: {msg}")
 
-    def obj(self, d, where, required, optional=()):
+    def obj(self, d, where, required, optional=(), progress=()):
         if not isinstance(d, dict):
             self.add(where, "must be an object")
             return {}
         for k in d:
-            if k not in required and k not in optional:
+            if k in progress:
+                self.add(where, f"'{k}' is progress, not reference: move it to progress.json (build-progress skill, --split)")
+            elif k not in required and k not in optional:
                 self.add(where, f"unknown key '{k}'")
         for k in required:
             if k not in d:
@@ -271,6 +273,32 @@ class Check:
             if not (isinstance(h, str) and (h.startswith("https://") or re.match(r"^[A-Za-z0-9_./#-]+$", h))
                     and not h.startswith("//")):
                 self.add(f"links[{i}]", "'href' must be a relative path or start with https://")
+
+
+PROGRESS_WORDS = re.compile(
+    r"\b(not (?:yet )?(?:built|implemented|started)|to be built|TODO|TBD|stand-?ins?|fake[ds]?|legacy|deprecated|"
+    r"migrat(?:e|ed|ing|ion) (?:from|to|off)|move[ds]? to \w*script|\d+% (?:built|tested|done|complete)|"
+    r"phase \d|work package|unverified|coming soon)\b", re.I)
+
+
+def leftovers(model):
+    """Text in a reference model that reads like progress or history. Warnings only: a person decides."""
+    out = []
+
+    def walk(v, where):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k not in ("sources", "file", "href", "last_checked"):
+                    walk(x, f"{where}.{k}" if where else k)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{where}[{i}]")
+        elif isinstance(v, str):
+            m = PROGRESS_WORDS.search(v)
+            if m:
+                out.append(f"{where}: '{m.group(0)}' reads like progress or history: {v[:90]}")
+    walk(model, "")
+    return out
 
 
 def esc(s):
@@ -493,5 +521,7 @@ def run(argv, model_name, problems, render, screen_files):
         write(folder, page_html, readme)
     except ValueError as e:
         return fail([str(e)])
+    for line in leftovers(model):
+        print(f"{tool}: check {line}", file=sys.stderr)
     print(f"{tool}: {summary}; wrote {folder / 'index.html'} and {folder / 'README.md'}")
     return 0

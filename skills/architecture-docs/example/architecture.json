@@ -68,7 +68,7 @@
      "kind": "external",
      "name": "Courier",
      "type": "External system",
-     "purpose": "Collects parcels. [UNVERIFIED] The link to the courier was not found in the code.",
+     "purpose": "Collects parcels.",
      "sources": [
       "docs/staff.md"
      ]
@@ -127,15 +127,15 @@
      "sources": [
       "src/web/"
      ],
-     "built": 80,
      "screens": [
       {
        "file": "screens/catalogue.svg",
        "caption": "Catalogue page (made up)"
       }
      ],
-     "open": [
-      "Which payment provider do we use?"
+     "capabilities": [
+      "1.1",
+      "2.1"
      ]
     },
     {
@@ -148,7 +148,10 @@
       "src/api/main.py"
      ],
      "drill_to": "api-parts",
-     "built": 60
+     "capabilities": [
+      "order",
+      "fulfil"
+     ]
     },
     {
      "id": "worker",
@@ -158,6 +161,9 @@
      "purpose": "Sends emails and other slow jobs from a queue.",
      "sources": [
       "src/worker/main.py"
+     ],
+     "capabilities": [
+      "fulfil"
      ]
     },
     {
@@ -194,13 +200,11 @@
      "id": "search",
      "kind": "container",
      "name": "Search service",
-     "type": "Planned service",
-     "purpose": "Will let buyers search the catalogue.",
+     "type": "Search index",
+     "purpose": "Lets buyers search the catalogue.",
      "sources": [
       "docs/plans/search.md"
-     ],
-     "planned": true,
-     "built": 0
+     ]
     }
    ],
    "edges": [
@@ -242,7 +246,7 @@
     {
      "from": "web",
      "to": "search",
-     "label": "will search"
+     "label": "searches"
     }
    ]
   },
@@ -443,5 +447,5 @@
    ]
   }
  ],
- "intro": "A made-up online shop. Built shows the share of each part's steps that have tested code."
+ "intro": "A made-up online shop."
 }

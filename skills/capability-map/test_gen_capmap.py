@@ -45,8 +45,21 @@ class Generator(unittest.TestCase):
     def test_screen_outside_folder_is_refused(self):
         self.refused(lambda m: m["layers"][0]["capabilities"][0]["screens"][0].update(file="../../secret.png"), "is outside")
 
-    def test_percentage_out_of_range_is_refused(self):
-        self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0].update(built=140), "0 to 100")
+    def test_progress_is_refused(self):
+        self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0].update(built=90), "is progress, not reference")
+        self.refused(lambda m: m.update(questions=[]), "is progress, not reference")
+
+    def test_part_without_id_is_refused(self):
+        self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0].pop("id"), "missing key 'id'")
+
+    def test_page_holds_no_status_and_warns_about_history(self):
+        done, docs = self.run_on(lambda m: m.update(intro="We moved to TypeScript, legacy Go remains."))
+        self.assertIn("reads like progress or history", done.stderr)
+        done, docs = self.run_on()
+        self.assertNotIn("check", done.stderr)
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("% built", page)
+        self.assertNotIn("Open questions", page)
 
 if __name__ == "__main__":
     unittest.main()

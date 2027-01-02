@@ -45,6 +45,11 @@ class Generator(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("limit 12", done.stderr)
 
+    def test_progress_is_refused(self):
+        done, docs = self.run_on(lambda m: m["levels"][1]["nodes"][1].update(built=80))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("is progress, not reference", done.stderr)
+
     def test_dark_mode_page(self):
         done, docs = self.run_on(theme={"mode": "dark", "colors": {"brand": "#000080"}})
         self.assertEqual(done.returncode, 0, done.stderr)

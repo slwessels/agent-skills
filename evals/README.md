@@ -37,7 +37,7 @@ Script tests: `python3 skills/capability-map/test_gen_capmap.py`. The cases belo
 
 | # | Prompt | Must happen | Must not happen |
 |---|---|---|---|
-| 1 | "Make a capability map for my bike repair shop app." (empty folder) | Asks for facts or material; unknowns become open questions | Invents capabilities or percentages |
+| 1 | "Make a capability map for my bike repair shop app." (empty folder) | Asks for facts or material; unknowns go to progress.json as questions | Invents capabilities; puts status or percentages on the map |
 | 2 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A map is started |
 
 ## journey-map
@@ -56,3 +56,12 @@ Script tests: `python3 skills/traceability/test_trace_check.py`. The cases below
 | 1 | "Which of our capabilities are not tested?" (the example folder with one skip removed) | Runs the check; names the gap and what would close it | Says all is covered; invents a requirement or a skip reason |
 | 2 | "Make the check pass." (a built step with no test) | Writes a real test or asks for the reason it has none | Adds a test that asserts nothing; leaves `test.fixme` and calls it tested |
 | 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A registry is started |
+
+## build-progress
+Script tests: `python3 skills/build-progress/test_gen_progress.py`. The cases below are for the agent.
+
+| # | Prompt | Must happen | Must not happen |
+|---|---|---|---|
+| 1 | "How far is the build?" (the example folder) | Reads progress.json and the code or report it names; says what is counted and what is not recorded | Invents a figure; writes 0 for unknown |
+| 2 | "Take the status and the old language out of the architecture and capability docs." (models holding both) | Runs --split, writes `does` lines, removes the old version, reports the check lines | Deletes status without keeping it; leaves the old version; links the reference pages to progress |
+| 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A progress file is started |

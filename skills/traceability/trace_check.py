@@ -2,9 +2,11 @@
 """Traceability check: capability -> requirement -> test (standard library only, no network, runs no test).
 
 Usage: python3 trace_check.py <docs/traceability> [--tests <folder>]... [--capabilities <capability-map.json>]
-                              [--journeys <journey-map.json>] [--results <playwright.json>] [--stubs <new.spec.ts>] [--check]
+                              [--journeys <journey-map.json>] [--progress <progress.json>] [--results <playwright.json>]
+                              [--stubs <new.spec.ts>] [--check]
 
-Reads <folder>/registry.json (requirements and stated skips), the capability and journey models, and the test
+Reads <folder>/registry.json (requirements and stated skips), the capability and journey models, the build status
+in progress.json when there is one (without it everything counts as built), and the test
 files' tags (@cap:ID @req:ID @journey:ID.STEP). Writes <folder>/trace.json (the three page generators show it)
 and <folder>/matrix.md. Exits 1 with one message per fault: a broken or orphaned reference, or a capability,
 requirement or built journey step with no requirement or running test and no stated reason. A broken reference
@@ -166,6 +168,20 @@ def capabilities_of(model, errs):
     return out
 
 
+def apply_progress(data, caps, steps):
+    """Marks what is not built yet, from progress.json, so no running test is asked of it."""
+    for key, v in data.get("steps", {}).items():
+        if key in steps:
+            steps[key]["status"] = v.get("status", "built")
+    for key, v in data.get("parts", {}).items():
+        if key in caps:
+            caps[key]["built"] = v.get("built")
+    for cid, c in caps.items():
+        below = [v.get("built") for v in caps.values() if v["parent"] == cid]
+        if below and all(b == 0 for b in below):
+            c["built"] = 0
+
+
 def steps_of(model, errs):
     """{journey.step: {name, status, journey, action}} from a journey map model or an inline list."""
     out, seen = {}, set()
@@ -242,7 +258,7 @@ def check(reg, caps, steps, tests):
         ids = tagged.get(f"@req:{rid}", [])
         trace["requirements"][rid] = {"text": r["text"], "cap": r["capability"], "steps": r.get("steps", []),
                                       "tests": ids, "state": state(ids), "skip": skips.get(rid, "")}
-        if not runs(ids) and rid not in skips:
+        if not runs(ids) and rid not in skips and caps[r["capability"]].get("built") != 0:
             gaps.append(f"requirement '{rid}': no running test and no skip reason")
     for cid, c in caps.items():
         below = [k for k, v in caps.items() if v["parent"] == cid]
@@ -252,11 +268,11 @@ def check(reg, caps, steps, tests):
                      | {i for r in reqs if reqs[r]["capability"] in family for i in tagged.get(f"@req:{r}", [])})
         trace["capabilities"][cid] = {"name": c["name"], "part": c["part"], "parent": c["parent"], "requirements": mine,
                                       "tests": ids, "state": state(ids), "skip": skips.get(cid) or skips.get(c["parent"], "")}
-        if cid in skips or c["parent"] in skips or (below and not mine and not ids and all(k in skips for k in below)):
+        if cid in skips or c["parent"] in skips or (below and not mine and not ids and all(k in skips or caps[k].get("built") == 0 for k in below)):
             continue
         if not mine and not any(reqs[r]["capability"] in below for r in reqs):
             gaps.append(f"capability '{cid}' ({c['name']}): no requirement and no skip reason")
-        elif not runs(ids):
+        elif not runs(ids) and c.get("built") != 0:
             gaps.append(f"capability '{cid}' ({c['name']}): no running test and no skip reason")
     for key, s in steps.items():
         mine = [r for r in reqs if key in reqs[r].get("steps", [])]
@@ -264,10 +280,10 @@ def check(reg, caps, steps, tests):
         cids = sorted({reqs[r]["capability"] for r in mine}
                       | {t.split(":", 1)[1] for i in ids for t in tests[i]["tags"] if t.startswith("@cap:")})
         trace["steps"][key] = {"name": s["name"], "requirements": mine, "caps": cids, "tests": ids, "state": state(ids)}
-        if s["status"] in ("built", "partial") and key not in skips:
+        if key not in skips:
             if not mine and not ids:
-                gaps.append(f"step '{key}': built, but no requirement or test names it and there is no skip reason")
-            elif not runs(ids):
+                gaps.append(f"step '{key}': no requirement or test names it and there is no skip reason")
+            elif s["status"] in ("built", "partial") and not runs(ids):
                 gaps.append(f"step '{key}': built, but no running test and no skip reason")
     return broken, gaps, trace
 
@@ -330,7 +346,7 @@ def main(argv):
         a = args.pop(0)
         if a == "--check":
             only_check = True
-        elif a in ("--tests", "--capabilities", "--journeys", "--results", "--stubs"):
+        elif a in ("--tests", "--capabilities", "--journeys", "--progress", "--results", "--stubs"):
             if not args:
                 return fail([usage])
             v = args.pop(0)
@@ -357,6 +373,13 @@ def main(argv):
     if not errs and not models["capabilities"]:
         errs.append("no capabilities: give --capabilities or write the capability map first")
     tests = find_tests(tests_dirs, errs)
+    progress = Path(opt.get("progress") or folder.parent / "progress" / "progress.json")
+    if "progress" in opt or progress.is_file():
+        data = load(progress, "progress", errs)
+        try:
+            apply_progress(data, models["capabilities"], models["journeys"])
+        except (AttributeError, TypeError, KeyError):
+            errs.append("progress: the file does not have the expected shape")
     if errs:
         return fail(errs)
     if "results" in opt:

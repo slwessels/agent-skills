@@ -1,0 +1,96 @@
+{
+ "project": "Example shop",
+ "as_of": "2027-01-02",
+ "intro": "A made-up online shop, to show the shape of a capability map.",
+ "layers": [
+  {
+   "name": "Customer",
+   "capabilities": [
+    {
+     "id": "attract",
+     "name": "Attract buyers",
+     "parts": [
+      {
+       "id": "1.1",
+       "name": "Catalogue",
+       "does": "Lists and searches products with their details."
+      },
+      {
+       "id": "1.2",
+       "name": "Promotions",
+       "does": "Takes discount codes off the total."
+      }
+     ],
+     "screens": [
+      {
+       "file": "screens/catalogue.svg",
+       "caption": "Catalogue (made up)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Core",
+   "capabilities": [
+    {
+     "id": "order",
+     "name": "Take orders",
+     "parts": [
+      {
+       "id": "2.1",
+       "name": "Basket",
+       "does": "Lets a buyer add, change and remove items and see the total."
+      },
+      {
+       "id": "2.2",
+       "name": "Payment",
+       "does": "Takes the money through a payment provider."
+      }
+     ]
+    },
+    {
+     "id": "fulfil",
+     "name": "Fulfil orders",
+     "parts": [
+      {
+       "id": "3.1",
+       "name": "Picking list",
+       "does": "Gives staff the items to collect for paid orders."
+      },
+      {
+       "id": "3.2",
+       "name": "Courier booking",
+       "does": "Books a courier for each packed order."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Support",
+   "capabilities": [
+    {
+     "id": "run",
+     "name": "Run the platform",
+     "parts": [
+      {
+       "id": "4.1",
+       "name": "Build and deploy",
+       "does": "Tests and releases each change."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "capability": "order",
+   "text": "An order is paid before it is picked."
+  }
+ ],
+ "notes": [
+  "All names and data here are made up."
+ ]
+}
