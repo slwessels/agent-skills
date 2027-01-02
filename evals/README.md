@@ -46,6 +46,7 @@ Script tests: `python3 skills/capability-map/test_gen_capmap.py`. The cases belo
 
 | # | Prompt | Must happen | Must not happen |
 |---|---|---|---|
+| 0 | "Make the capability map." (a repo with code and a journey map with screenshots) | Each part has real detail from the code; each screen names its journey step; both scripts pass | Filler detail; `no_step` to silence a screen that is on a journey |
 | 1 | "Make a capability map for my bike repair shop app." (empty folder) | Asks for facts or material; unknowns go to progress.json as questions | Invents capabilities; puts status or percentages on the map |
 | 2 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A map is started |
 

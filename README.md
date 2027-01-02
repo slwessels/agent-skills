@@ -5,8 +5,8 @@ Small, reviewed skills for AI coding agents (the `SKILL.md` format used by Claud
 | Skill | What it does |
 |---|---|
 | [architecture-docs](skills/architecture-docs/SKILL.md) | Creates and updates a project's C4-model architecture docs as one HTML page you drill down through (default depth 4, down to code), made by a bundled script from a small JSON model. Takes screenshots and your own styling |
-| [capability-map](skills/capability-map/SKILL.md) | Draws a clickable business capability map with parts, requirements and business rules, with no build status, made by a bundled script from a small JSON model |
-| [journey-map](skills/journey-map/SKILL.md) | Links screenshots into user and customer journeys, as a pure reference, made by a bundled script from a small JSON model |
+| [capability-map](skills/capability-map/SKILL.md) | Draws a business capability map by layer, with a drill-down view per capability (parts and what is inside them, rules, requirements, screens linked to the journey map), with no build status, made by a bundled script from a small JSON model |
+| [journey-map](skills/journey-map/SKILL.md) | Links screenshots into user and customer journeys, each linked to the capability that shows it, as a pure reference, made by a bundled script from a small JSON model |
 | [build-progress](skills/build-progress/SKILL.md) | One private page that says what is built and tested, with gaps and open questions, on the same ids as the three maps, so the maps stay a pure reference. All four link to each other |
 | [traceability](skills/traceability/SKILL.md) | Traces capabilities to requirements to tests, fails on broken or missing links, writes a matrix and Playwright skeletons, and shows the links on the three maps |
 | [process-journey-diagrams](skills/process-journey-diagrams/SKILL.md) | Turns a rough idea into first-draft greyscale diagrams of a business process (swimlanes), a user journey (with wireframes) and a record's states, as one clickable offline HTML page made by a bundled script from a small JSON model; then writes a checkable spec from the approved diagrams |

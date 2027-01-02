@@ -272,7 +272,7 @@ def render(data, ids, theme, trace, models, docs):
                             f'<div class="layer"><p>{esc(ids[c]["layer"])}</p><div class="caps">')
                 layer = ids[c]["layer"]
             n = len([g for g in gaps if g["on"] == c or g["on"] in ids[c]["parts"]])
-            body.append(f'<a class="cap" href="#cap-{esc(c)}"><b>{esc(ids[c]["name"])}</b>'
+            body.append(f'<a class="cap" href="#{kit.anchor("cap-" + c)}"><b>{esc(ids[c]["name"])}</b>'
                         f'<span class="big" style="color:{_band(built_of[c])}">{_pct(built_of[c])}</span> <small>built'
                         f'{"" if tested_of[c] is None else f", {tested_of[c]}% tested"} &middot; {n} gap{"" if n == 1 else "s"}</small></a>')
         body.append('</div></div><p class="small">' + esc(data["measure"])
@@ -281,11 +281,11 @@ def render(data, ids, theme, trace, models, docs):
         body.append('<h2 id="parts">Parts</h2>')
         out += ["## Parts", "", "| Id | Part | Built | Tested | Gaps and notes |", "|---|---|---|---|---|"]
         for c in caps:
-            body.append(f'<h3 id="cap-{esc(c)}">{ref(c)}</h3>{gap_lines(c)}<div class="table"><table><tr><th>Part</th>'
+            body.append(f'<h3 id="{kit.anchor("cap-" + c)}">{ref(c)}</h3>{gap_lines(c)}<div class="table"><table><tr><th>Part</th>'
                         '<th>Built</th><th>Tested</th><th>Test state</th><th>Gaps and notes</th></tr>')
             for p in ids[c]["parts"]:
                 v = parts.get(p, {})
-                body.append(f'<tr id="part-{esc(p)}" data-done="{1 if v.get("built") == 100 else 0}"><td>{esc(p)} {ref(p)}</td>'
+                body.append(f'<tr id="{kit.anchor("part-" + p)}" data-done="{1 if v.get("built") == 100 else 0}"><td>{esc(p)} {ref(p)}</td>'
                             f'<td class="num">{_bar(v.get("built"))}</td><td class="num">{_bar(v.get("tested"))}</td>'
                             f'<td>{test("capabilities", p)}</td><td>{esc(v.get("note", ""))}{gap_lines(p)}</td></tr>')
                 note = "; ".join([v.get("note", "")] * bool(v.get("note")) + [g["text"] for g in gaps if g["on"] == p])
@@ -301,7 +301,7 @@ def render(data, ids, theme, trace, models, docs):
                         '<th>Test state</th><th>Gaps and notes</th></tr>')
             for s in mine:
                 v = steps.get(s, {})
-                body.append(f'<tr id="s-{esc(s)}" data-done="{1 if v.get("status") == "built" else 0}">'
+                body.append(f'<tr id="{kit.anchor("s-" + s)}" data-done="{1 if v.get("status") == "built" else 0}">'
                             f'<td>{ids[s]["no"]}. {ref(s)}</td><td>{_status(v.get("status"))}</td><td>{test("steps", s)}</td>'
                             f'<td>{esc(v.get("note", ""))}{gap_lines(s)}</td></tr>')
                 note = "; ".join([v.get("note", "")] * bool(v.get("note")) + [g["text"] for g in gaps if g["on"] == s])
@@ -326,7 +326,7 @@ def render(data, ids, theme, trace, models, docs):
             [f"{md(ids[g['on']]['name'])}: {md(g['text'])}" for g in order])
     if questions:
         table("questions", "Open questions", ("No.", "Question", "On", "Until answered"), [
-            f'<tr id="q-{esc(q["id"])}"><td>{esc(q["id"])}</td><td>{esc(q["text"])}</td><td>{ref(q["on"])}</td>'
+            f'<tr id="{kit.anchor("q-" + q["id"])}"><td>{esc(q["id"])}</td><td>{esc(q["text"])}</td><td>{ref(q["on"])}</td>'
             f'<td>{esc(q.get("until", ""))}</td></tr>' for q in questions],
             [f"{q['id']} ({md(ids[q['on']]['name'])}): {md(q['text'])}" for q in questions])
     if data.get("decisions"):
@@ -434,7 +434,7 @@ def split(docs):
     for key, m in models.items():
         (docs / key / MODELS[key]).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     return (f"moved {moved} status entries, {len(p.get('gaps', []))} gaps and {len(p.get('questions', []))} questions "
-            f"into {target}; rewrote {', '.join(MODELS[k] for k in models)}. Now give each capability part a 'does' "
+            f"into {target}; rewrote {', '.join(MODELS[k] for k in models)}. Now give each capability a 'purpose' and each part 'does' and 'detail' "
             "line, and take old versions and rollout notes out of the models")
 
 

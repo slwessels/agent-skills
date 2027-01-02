@@ -364,7 +364,7 @@ def _cap_ref(trace, cid):
     t = trace["capabilities"].get(cid, {})
     href = trace["pages"].get("capabilities")
     if href:
-        href = f"{href.split('#')[0]}#{'part-' if t.get('part') else 'cap-'}{cid}"
+        href = f"{href.split('#')[0]}#{THEME.anchor(('part-' if t.get('part') else 'cap-') + cid)}"
     return {"name": t.get("name", cid), "href": href, "reqs": len(t.get("requirements", []))}
 
 

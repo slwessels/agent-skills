@@ -55,7 +55,7 @@ The reference generators refuse progress keys. Move them once:
 python3 -I <this skill>/gen_progress.py --split docs
 ```
 It writes `docs/progress/progress.json` and rewrites the models without those keys. It never overwrites a progress file. Commit first, so the change can be reviewed. Then:
-1. Give each capability part a `does` line: what it does, not how far it is.
+1. Give each capability a `purpose`, and each part `does` and `detail`: what it does and what is inside it, not how far it is.
 2. Remove what no script can find: previous versions and their languages, migration steps, work packages, notes about the build. The reference describes one current design.
 3. Run the three generators and read their `check` lines: they point at text that still reads like progress or history.
 

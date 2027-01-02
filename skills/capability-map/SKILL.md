@@ -20,7 +20,18 @@ Architecture, capabilities, journeys and build progress each carry a switcher to
 `null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
 
 ## What the page looks like
-Layers as dark blocks of cards. Each card has a ring with the capability's number (one piece of ring per part, which shows size, not progress), badges that count its requirements, rules and screens, and a dotted list of its parts with their ids. Selecting a card jumps to its detail: the same ring, Previous and Next, a note for each part, the business rules, requirements and screenshots. Give every part a `does` line: it is that note, and the script names any part without one. Add screenshots where a capability has screens; they are what makes the page quick to read.
+Two levels. The map: one band per layer, a box per capability with its number, name and purpose, and a switch that shows the parts inside each box. Selecting a box opens that capability's own view: the steps of how it works, then a large box per part with what is inside it, its rules and its screens, then requirements. Back to map, Previous and Next move around.
+
+The detail is what makes it worth opening. Every capability has a `purpose`, and every part has `does` and `detail`: the things inside it, each a name and one line with the real limits, choices, roles or numbers ("5 sign-ups an hour per address"), read from the requirements or the code. The script refuses a part with none. Never pad it: if you cannot say what is inside a part, read more or ask.
+
+## Screens and the journey map
+A screen belongs to a part (or to the capability) and names the journey step that shows it:
+
+```json
+{"file": "screens/pay.png", "caption": "Payment", "step": "buyer.pay"}
+```
+
+The script checks this against `../journeys/journey-map.json`, and fails when a step does not exist, the step shows a different picture, a screen names no step, or a picture on a journey is shown by no capability. Use the same picture file on both sides. A screen that is on no journey says why with `no_step` instead. Each screen then links to its step, and the journey step links back to the part. `--check` runs these checks and writes nothing.
 
 ## A reference, not a status report
 - Show the whole agreed scope, built or not, without marking which.
@@ -43,9 +54,10 @@ Strict: a key that is not listed is refused. `example/capability-map.json` shows
 |---|---|
 | `project`, `as_of`, `layers` (needed) | Name, date (2026-01-31), layers |
 | `intro`, `links` | Two sentences for the header; any other header links (`label`, `href`: relative or https). The other maps need no entry |
-| `layers` | `name` and `capabilities`: `id`, `name`, `parts`; optional `screens` |
-| part | `id` such as `2.1` and `name` (needed); `does` (one sentence) |
-| `rules` | `text`, `capability` (or `all`) |
+| `layers` | `name` and `capabilities`: `id`, `name`, `purpose` (one line), `parts`; optional `flow` (`name`, `part`: the steps of how it works) and `screens` |
+| part | `id` such as `2.1`, `name`, `does` (one sentence) and `detail` (1 to 8 of `name`, `text`), all needed; optional `screens` |
+| screen | `file`, `caption`, and `step` (`journey.step`) or `no_step` (why) |
+| `rules` | `text`, `capability` (a capability id, a part id or `all`) |
 | `notes` | Key points of the design, short |
 
 Ids are for life: requirements, tests and progress hang on them. Never reuse or renumber one.
@@ -58,7 +70,7 @@ Ids are for life: requirements, tests and progress hang on them. Never reuse or 
 Fix every fault it prints and run it again. Read each `check` line and reword what is really status or history. Screenshots go in `screens/` next to the model (png, jpg, webp or svg, at most 2 MB each). With `--trace` each capability lists its requirements and links to their journey steps (`traceability` skill).
 
 ## Check the page
-Open it in a browser at desktop and phone width: select each capability, each section in the bar, and a picture. If you have no browser, say that the page was not seen.
+Open it in a browser at desktop and phone width: open each capability, turn the parts on and off, follow a screen to its journey step and back, and open a picture. If you have no browser, say that the page was not seen.
 
 ## Facts and safety
 - Never invent a capability, part or rule. An unknown is an open question, and goes in `progress.json`.

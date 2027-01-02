@@ -29,6 +29,38 @@ class Generator(unittest.TestCase):
         self.assertIn(words, done.stderr)
         self.assertFalse((docs / "index.html").exists())
 
+    def beside_the_capability_map(self, change_caps=None):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for name, skill in (("journeys", HERE), ("capabilities", HERE.parent / "capability-map")):
+            shutil.copytree(skill / "example", tmp / name, ignore=shutil.ignore_patterns("index.html", "README.md"))
+        if change_caps:
+            f = tmp / "capabilities" / "capability-map.json"
+            model = json.loads(f.read_text(encoding="utf-8"))
+            change_caps(model)
+            f.write_text(json.dumps(model), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-I", str(HERE / "gen_journey.py"), str(tmp / "journeys")],
+                              capture_output=True, text=True)
+        return done, tmp / "journeys"
+
+    def test_each_screen_links_back_to_its_capability_part(self):
+        done, docs = self.beside_the_capability_map()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        for bit in ('id="s-buyer-pay"', 'href="../capabilities/index.html#part-2-2"', "Capability: 2.2 Payment"):
+            self.assertIn(bit, page)
+
+    def test_a_screen_no_capability_shows_stops_the_journey_map_too(self):
+        def drop(m):
+            for layer in m["layers"]:
+                for c in layer["capabilities"]:
+                    for p in c["parts"]:
+                        p.pop("screens", None)
+        done, docs = self.beside_the_capability_map(drop)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("no capability shows it", done.stderr)
+        self.assertFalse((docs / "index.html").exists())
+
     def test_example_renders(self):
         done, docs = self.run_on()
         self.assertEqual(done.returncode, 0, done.stderr)

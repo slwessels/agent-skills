@@ -41,7 +41,7 @@ class Progress(unittest.TestCase):
         done = self.run_on()
         self.assertEqual(done.returncode, 0, done.stderr)
         page = (self.folder / "index.html").read_text(encoding="utf-8")
-        for href in ("../capabilities/index.html#part-1.1", "../journeys/index.html#s-buyer.pay",
+        for href in ("../capabilities/index.html#part-1-1", "../journeys/index.html#s-buyer-pay",
                      "../architecture/index.html#containers:api"):
             self.assertIn(href, page)
         self.assertIn("Internal", page)

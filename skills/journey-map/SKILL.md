@@ -19,6 +19,9 @@ Architecture, capabilities, journeys and build progress each carry a switcher to
 
 `null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
 
+## Screens and the capability map
+When `../capabilities/capability-map.json` is there, every picture on a journey must be shown by a capability part, and every capability screen must name a step that shows the same picture. A broken or one-sided link fails both scripts, so change the two models together. Each step then links to the capability parts that show its screens. `--check` runs the checks and writes nothing.
+
 ## A reference, not a status report
 - Show every agreed step, built or not, without marking which.
 - No status, "not built", warnings, open questions, wording faults or rollout notes. Those go in `progress.json` (`build-progress` skill). The script refuses the old keys and points at text that reads like them.

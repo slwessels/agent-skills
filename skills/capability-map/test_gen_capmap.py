@@ -11,12 +11,17 @@ HERE = Path(__file__).resolve().parent
 
 
 class Generator(unittest.TestCase):
-    def run_on(self, change=None):
+    def run_on(self, change=None, extra=None):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        docs = tmp / "docs"
+        docs = tmp / "capabilities"
         shutil.copytree(HERE / "example", docs, ignore=shutil.ignore_patterns("index.html", "README.md"))
+        shutil.copytree(HERE.parent / "journey-map" / "example", tmp / "journeys",
+                        ignore=shutil.ignore_patterns("index.html", "README.md"))
         model = json.loads((docs / "capability-map.json").read_text(encoding="utf-8"))
+        if extra:
+            (docs / "screens" / extra).write_text('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>',
+                                                  encoding="utf-8")
         if change:
             change(model)
         (docs / "capability-map.json").write_text(json.dumps(model), encoding="utf-8")
@@ -43,7 +48,7 @@ class Generator(unittest.TestCase):
         self.refused(lambda m: m.update(extra=1), "unknown key")
 
     def test_screen_outside_folder_is_refused(self):
-        self.refused(lambda m: m["layers"][0]["capabilities"][0]["screens"][0].update(file="../../secret.png"), "is outside")
+        self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0]["screens"][0].update(file="../../secret.png"), "cannot be read")
 
     def test_progress_is_refused(self):
         self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0].update(built=90), "is progress, not reference")
@@ -60,13 +65,41 @@ class Generator(unittest.TestCase):
         page = (docs / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("% built", page)
         self.assertNotIn("Open questions", page)
-    def test_the_map_shows_rings_and_notes_but_no_status(self):
+    def test_every_capability_opens_its_own_view(self):
         done, docs = self.run_on()
         self.assertEqual(done.returncode, 0, done.stderr)
         page = (docs / "index.html").read_text(encoding="utf-8")
-        for bit in ('class="ring"', 'class="dot"', "Lists and searches products", ">Previous</a>", ">Next</a>"):
+        for cid in ("attract", "order", "fulfil", "run"):
+            self.assertIn(f'<a class="tile" href="#cap-{cid}">', page)
+            self.assertIn(f'<section class="view" id="cap-{cid}">', page)
+        for bit in ('id="part-1-1"', "Every product on sale", "Show parts on the map",
+                    'href="../journeys/index.html#s-buyer-browse"'):
             self.assertIn(bit, page)
-        self.assertNotIn("% built", page)
+
+    def test_a_part_with_no_detail_is_refused(self):
+        self.refused(lambda m: m["layers"][0]["capabilities"][0]["parts"][0].pop("detail"), "missing key 'detail'")
+        self.refused(lambda m: m["layers"][0]["capabilities"][0].pop("purpose"), "missing key 'purpose'")
+
+    def parts(self, m):
+        return {p["id"]: p for layer in m["layers"] for c in layer["capabilities"] for p in c["parts"]}
+
+    def test_a_screen_with_no_journey_step_is_refused(self):
+        self.refused(lambda m: self.parts(m)["1.1"]["screens"][0].pop("step"), "names no journey step")
+
+    def test_a_screen_naming_a_missing_or_wrong_step_is_refused(self):
+        self.refused(lambda m: self.parts(m)["1.1"]["screens"][0].update(step="buyer.nope"), "does not exist")
+        self.refused(lambda m: self.parts(m)["1.1"]["screens"][0].update(step="buyer.pay"), "does not show this picture")
+
+    def test_a_journey_screen_no_capability_shows_is_refused(self):
+        self.refused(lambda m: self.parts(m)["2.1"].pop("screens"), "no capability shows it")
+
+    def test_a_screen_on_no_journey_says_why(self):
+        def change(m):
+            self.parts(m)["1.2"]["screens"] = [{"file": "screens/staff.svg", "caption": "Staff page",
+                                                "no_step": "Staff have no journey yet."}]
+        done, docs = self.run_on(change, extra="staff.svg")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("is on no journey", done.stderr)
 
 
 if __name__ == "__main__":

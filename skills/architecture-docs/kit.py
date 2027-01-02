@@ -15,6 +15,7 @@ Logo and font paths are relative to the folder that holds theme.json. They are e
 """
 import base64
 import datetime
+import hashlib
 import html
 import json
 import re
@@ -260,10 +261,12 @@ class Check:
                 self.add(where, f"'{key}' holds lines of 1 to {maxlen} characters")
                 return
 
-    def screen(self, x, where):
-        x = self.obj(x, where, ("file", "caption"))
+    def screen(self, x, where, optional=()):
+        x = self.obj(x, where, ("file", "caption"), optional)
         self.text(x, "file", where, 160)
         self.text(x, "caption", where, 80)
+        self.text(x, "step", where, 90)
+        self.text(x, "no_step", where, 120)
 
     def links(self, d, where):
         for i, x in enumerate(self.items(d, "links", where, 6)):
@@ -484,6 +487,73 @@ def extra_links(model, maps):
     return "<p>" + " &middot; ".join(f'<a href="{esc(h)}"{new_tab(h)}>{esc(t)}</a>' for t, h in links) + "</p>"
 
 
+# ---------------------------------------------------------------- screens: capability map <-> journey map
+
+def _picture(folder, rel):
+    try:
+        return hashlib.sha256(asset(folder, rel, IMAGES, 2 * 1024 * 1024).read_bytes()).hexdigest()
+    except (ValueError, OSError, TypeError):
+        return None
+
+
+def screen_links(folder, name, model):
+    """The screens of the capability map and of the journey map, held to each other. A capability screen names
+    the journey step that shows the same picture, and every picture on a journey is shown by a capability.
+    Returns (faults, links, notes). links is None when the other map is not there to check against."""
+    folder = Path(folder).resolve()
+    from_caps = name == "capability-map.json"
+    other = folder.parent / ("journeys/journey-map.json" if from_caps else "capabilities/capability-map.json")
+    if not other.is_file():
+        return [], None, [f"no {other.name} beside this map, so its screens are not linked or checked"]
+    try:
+        theirs = json.loads(other.read_text(encoding="utf-8"))
+        cap, cap_dir, journeys, journey_dir = ((model, folder, theirs, other.parent) if from_caps
+                                               else (theirs, other.parent, model, folder))
+        faults, notes, steps = [], [], {}
+        for j in journeys["journeys"]:
+            for phase in j["phases"]:
+                for s in phase["steps"]:
+                    key, pictures = f'{j["id"]}.{s["id"]}', {}
+                    for x in s.get("screens", []):
+                        pic = _picture(journey_dir, x["file"])
+                        if pic is None:
+                            faults.append(f"journey step '{key}': picture '{x['file']}' cannot be read")
+                        else:
+                            pictures[pic] = x["file"]
+                    steps[key] = (s["name"], pictures)
+        owners = []
+        for layer in cap["layers"]:
+            for c in layer["capabilities"]:
+                owners += [("cap-" + c["id"], c["name"], x) for x in c.get("screens", [])]
+                for p in c["parts"]:
+                    owners += [("part-" + p["id"], f'{p["id"]} {p["name"]}', x) for x in p.get("screens", [])]
+        shown = {}
+        for at, owner, x in owners:
+            pic, label = _picture(cap_dir, x["file"]), f"capability screen '{x['file']}' on '{owner}'"
+            step = x.get("step")
+            if pic is None:
+                faults.append(f"{label}: the picture cannot be read")
+            elif step:
+                if step not in steps:
+                    faults.append(f"{label}: journey step '{step}' does not exist")
+                elif pic not in steps[step][1]:
+                    faults.append(f"{label}: journey step '{step}' does not show this picture")
+                else:
+                    shown.setdefault(pic, []).append((anchor(at), owner))
+            elif x.get("no_step"):
+                notes.append(f"{label} is on no journey: {x['no_step']}")
+            else:
+                faults.append(f"{label}: names no journey step ('step', or 'no_step' saying why it is on none)")
+        for key, (_, pictures) in steps.items():
+            for pic, file in pictures.items():
+                if pic not in shown:
+                    faults.append(f"journey step '{key}' screen '{file}': no capability shows it; add it to its "
+                                  f"part with \"step\": \"{key}\"")
+    except (KeyError, TypeError, AttributeError, ValueError, OSError, RecursionError):
+        return [f"{other}: cannot read it to check the screen links; fix that map first"], None, []
+    return faults, {"steps": {k: v[0] for k, v in steps.items()}, "shown": shown, "picture": _picture}, notes
+
+
 def page(title, theme, header, nav, body, foot, css_extra, screens, script="", here="", maps=None):
     """A whole self-contained page. `header`, `nav`, `body`, `foot`, `script` are trusted HTML built with esc()."""
     logo = f'<img class="logo" src="{theme["logo"]}" alt="">' if theme.get("logo") else ""
@@ -525,12 +595,18 @@ def safe_href(h):
                                    and not h.startswith("//"))
 
 
-def page_link(trace, page_key, anchor, label, cls="chip"):
+def anchor(name):
+    """An id for a link: some hosts only pass letters, digits and hyphens after the '#'."""
+    return re.sub(r"[^A-Za-z0-9-]", "-", str(name))
+
+
+def page_link(trace, page_key, anchor_name, label, cls="chip"):
     """A link into another map, or plain text when the registry gives no address for that map."""
     href = trace["pages"].get(page_key)
     if not href:
         return f'<span class="{cls}">{esc(label)}</span>'
-    return (f'<a class="{cls}" href="{esc(href.split("#")[0])}#{quote(anchor, safe=".-_:")}"{new_tab(href)}>'
+    mark = quote(anchor_name, safe=".-_:") if page_key == "architecture" else anchor(anchor_name)
+    return (f'<a class="{cls}" href="{esc(href.split("#")[0])}#{mark}"{new_tab(href)}>'
             f'{esc(label)}</a>')
 
 
@@ -574,8 +650,10 @@ def run(argv, model_name, problems, render, screen_files):
         for m in msgs:
             print(f"{tool}: {m}", file=sys.stderr)
         return 1
-    usage = f"usage: python3 {tool}.py <docs folder> [--theme theme.json] [--trace trace.json] [--link-screens]"
-    got = options(argv)
+    usage = (f"usage: python3 {tool}.py <docs folder> [--theme theme.json] [--trace trace.json] [--link-screens] "
+             "[--check]")
+    check_only = "--check" in argv
+    got = options([a for a in argv if a != "--check"])
     if not got:
         return fail([usage])
     folder, theme_file, trace_file, link = got
@@ -589,9 +667,17 @@ def run(argv, model_name, problems, render, screen_files):
     msgs = problems(model)
     if msgs:
         return fail(msgs)
+    faults, links, notes = screen_links(folder, model_name, model)
+    if faults:
+        return fail(faults)
+    for note in notes if screen_files(model) else []:
+        print(f"{tool}: check {note}", file=sys.stderr)
+    if check_only:
+        print(f"{tool}: the model is sound{' and its screen links hold' if links else ''}; nothing written")
+        return 0
     try:
         theme, screens = load(folder, theme_file), load_screens(screen_files(model), folder, link)
-        trace = add_maps(load_trace(trace_file), folder)
+        trace = dict(add_maps(load_trace(trace_file), folder), screens=links)
     except ValueError as e:
         return fail(str(e).split("\n"))
     page_html, readme, summary = render(model, theme, screens, folder, trace)

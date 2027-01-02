@@ -138,14 +138,14 @@ def render(model, theme, screens, folder, trace):
     header += kit.extra_links(model, trace.get("maps", {}))
     header += '<div class="kpis">' + "".join(
         f'<div><b>{len(_steps(j))}</b>{esc(j["name"])} steps</div>' for j in model["journeys"]) + "</div>"
-    nav = "".join(f'<button type="button" data-j="j-{esc(j["id"])}" aria-pressed="false">{esc(j["name"])}</button>'
+    nav = "".join(f'<button type="button" data-j="{kit.anchor("j-" + j["id"])}" aria-pressed="false">{esc(j["name"])}</button>'
                   for j in model["journeys"])
     body, out, bare = [], [f"# {md(model['project'])}: journey map", "", f"Reference as of {model['as_of']}.", ""], 0
     for j in model["journeys"]:
         order = _steps(j)
         num = {s["id"]: i + 1 for i, s in enumerate(order)}
         names = {s["id"]: s["name"] for s in order}
-        body.append(f'<section class="journey" id="j-{esc(j["id"])}"><h2>{esc(j["name"])} journey</h2><p class="who">{esc(j["who"])}</p>'
+        body.append(f'<section class="journey" id="{kit.anchor("j-" + j["id"])}"><h2>{esc(j["name"])} journey</h2><p class="who">{esc(j["who"])}</p>'
                     '<p class="legend">Select a picture to see it whole, then use Previous and Next.</p>')
         out += [f"## {md(j['name'])}", "", md(j["who"]), ""]
         for phase in j["phases"]:
@@ -154,10 +154,13 @@ def render(model, theme, screens, folder, trace):
             for s in phase["steps"]:
                 n = num[s["id"]]
                 ref = f'<div class="chips"><span class="pill">{esc(s["ref"])}</span></div>' if s.get("ref") else ""
-                body.append(f'<li class="step" id="s-{esc(j["id"])}.{esc(s["id"])}"><div class="sh"><span class="num">{n}</span>'
+                body.append(f'<li class="step" id="{kit.anchor("s-" + j["id"] + "." + s["id"])}"><div class="sh"><span class="num">{n}</span>'
                             f'<h3>{esc(s["name"])}</h3></div>{ref}')
-                shots = []
+                shots, back = [], {}
                 for x in s.get("screens", []):
+                    links = trace.get("screens")
+                    if links:
+                        back.update(links["shown"].get(links["picture"](folder, x["file"]), []))
                     where = f' ({x["channel"]})' if x.get("channel") else ""
                     shots.append(kit.shot(screens, x, j["id"], f'Step {n}: {s["name"]}. {x["caption"]}{where}'))
                 if shots:
@@ -166,11 +169,14 @@ def render(model, theme, screens, folder, trace):
                     bare += 1
                     if s.get("actions"):
                         body.append('<div class="ph">' + "".join(f"<em>{esc(a)}</em>" for a in s["actions"]) + "</div>")
+                if back:
+                    body.append('<div class="chips">' + "".join(
+                        kit.page_link(trace, "capabilities", at, f"Capability: {name}") for at, name in back.items()) + "</div>")
                 body.append(f'<p>{esc(s["action"])}</p>')
                 links_next = []
                 for x in s.get("next", []):
                     when = f'{esc(x["when"])}: ' if x.get("when") else ""
-                    links_next.append(f'{when}<a href="#s-{esc(j["id"])}.{esc(x["to"])}">{num[x["to"]]}. {esc(names[x["to"]])}</a>')
+                    links_next.append(f'{when}<a href="#{kit.anchor("s-" + j["id"] + "." + x["to"])}">{num[x["to"]]}. {esc(names[x["to"]])}</a>')
                 if links_next:
                     body.append(f'<p class="next">&#8594; {"<br>&#8594; ".join(links_next)}</p>')
                 body.append(_trace_block(trace, f'{j["id"]}.{s["id"]}') + "</li>")

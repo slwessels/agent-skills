@@ -33,6 +33,9 @@ A tag in the test title or on a `test.describe` block also counts. `test.skip` a
 
 Sections the script does not know (decisions, rules, and so on) are kept, and the matrix says they are not checked.
 
+## Screen links
+Screens are traced by the map scripts, not by this one: `gen_capmap.py` and `gen_journey.py` fail on a screen link that is broken or one-sided. In CI, run both with `--check` beside this check.
+
 ## Run
 ```
 python3 -I <this skill>/trace_check.py docs/traceability --tests tests
