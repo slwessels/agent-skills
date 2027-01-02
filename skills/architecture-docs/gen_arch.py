@@ -134,6 +134,8 @@ def validate(model):
         if isinstance(lid, str) and ID_RE.match(lid) and _int(num) and 1 <= num <= 4 and lid not in good:
             good[lid] = lv
     _check_tree(levels, good, errs)
+    if depth == 4:
+        _check_code_level(good, errs)
     return errs
 
 
@@ -154,7 +156,7 @@ def _check_nodes(lv, where, errs):
         if isinstance(nid, str) and ID_RE.match(nid):
             w = f"{where}, node '{nid}'"
         _keys(n, ("id", "kind", "name", "type", "purpose", "sources"),
-              ("drill_to", "screens", "capabilities"), w, errs, ("built", "planned", "open"))
+              ("drill_to", "screens", "capabilities", "no_code"), w, errs, ("built", "planned", "open"))
         _check_extras(n, w, errs)
         if "id" in n:
             if not (isinstance(nid, str) and ID_RE.match(nid)):
@@ -168,6 +170,9 @@ def _check_nodes(lv, where, errs):
         _text(n, "name", w, errs, 40)
         _text(n, "type", w, errs, 50)
         _text(n, "purpose", w, errs, 600, nl=True)
+        _text(n, "no_code", w, errs, 200)
+        if "no_code" in n and (n.get("kind") != "component" or lv.get("level") != 3 or "drill_to" in n):
+            errs.append(f"{w}: 'no_code' is only for a level 3 component that has no 'drill_to'")
         if "sources" in n:
             s = n["sources"]
             if not isinstance(s, list) or not all(isinstance(x, str) and x.strip() and len(x) <= 120
@@ -264,6 +269,17 @@ def _check_tree(levels, good, errs):
                 errs.append(f"level '{lid}' cannot be reached by drilling down from level 1")
 
 
+def _check_code_level(good, errs):
+    """At depth 4 the design level is never dropped in silence: every component opens its code or says why not."""
+    if not any(lv["level"] == 4 for lv in good.values()):
+        errs.append("model: depth is 4 but there is no level 4 (code) view; write the code level")
+    for lid, lv in good.items():
+        for n in lv.get("nodes", []) if lv["level"] == 3 and isinstance(lv.get("nodes"), list) else []:
+            if isinstance(n, dict) and n.get("kind") == "component" and "drill_to" not in n and "no_code" not in n:
+                errs.append(f"level '{lid}', node '{n.get('id')}': at depth 4 a component opens its code "
+                            "('drill_to' a level 4 view) or says why it cannot ('no_code')")
+
+
 def load_checked(model):
     """The model itself when it is sound, else ValueError with every message."""
     errs = validate(model)
@@ -311,6 +327,8 @@ def _page_data(model, trace):
                  "d": src["purpose"], "srcs": src["sources"]}
             if src.get("drill_to"):
                 d["to"] = src["drill_to"]
+            if src.get("no_code"):
+                d["nocode"] = src["no_code"]
             if "screens" in src:
                 d["screens"] = src["screens"]
             if src.get("capabilities"):
@@ -480,8 +498,9 @@ function draw(sc,W){
  return '<svg viewBox="0 0 '+W+" "+lay.H+'" role="group" aria-label="Diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker></defs>'+bnd+paths+out+labels+"</svg>"}
 
 function chips(n){return n.caps?'<h4>Capabilities</h4><div class="chips">'+n.caps.map(function(c){var t=esc(c.name)+(c.reqs?" \u00b7 "+c.reqs+" req"+(c.reqs>1?"s":""):"");
- return c.href?'<a class="chip" href="'+esc(c.href)+'">'+t+"</a>":'<span class="chip">'+t+"</span>"}).join("")+"</div>":""}
+ return c.href?'<a class="chip" href="'+esc(c.href)+'"'+(/^https:/.test(c.href)?' target="_blank" rel="noopener"':"")+'>'+t+"</a>":'<span class="chip">'+t+"</span>"}).join("")+"</div>":""}
 function about(n,group){var h=n.d?"<p>"+esc(n.d)+"</p>":"";
+ if(n.nocode)h+='<p class="small">No code view: '+esc(n.nocode)+"</p>";
  h+=chips(n);
  if(n.screens&&n.screens.length)h+='<h4>Screens</h4><div class="shots">'+n.screens.map(function(x){return '<button type="button" class="shot" data-g="'+esc(group)+'" data-c="'+esc(x.caption)+'"><img data-f="'+esc(x.file)+'" alt="'+esc(x.caption)+'"><span>'+esc(x.caption)+"</span></button>"}).join("")+"</div>";
  if(n.srcs&&n.srcs.length)h+="<h4>Sources</h4><ul>"+n.srcs.map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join("")+"</ul>";
@@ -558,18 +577,15 @@ def render_html(model, theme=None, screens=None, linked=False, trace=None):
     header = f'<div class="kicker">{THEME.esc(title)}</div><h1>Architecture</h1>'
     if model.get("intro"):
         header += f'<p>{THEME.esc(model["intro"])}</p>'
-    links = [(x["label"], x["href"]) for x in model.get("links", [])] or [
-        (label, trace["pages"][k]) for k, label in (("capabilities", "Capability map"), ("journeys", "Journey map"))
-        if trace["pages"].get(k)]
-    if links:
-        header += "<p>" + " &middot; ".join(f'<a href="{THEME.esc(h)}">{THEME.esc(t)}</a>' for t, h in links) + "</p>"
+    header += THEME.extra_links(model, trace.get("maps", {}))
     body = ('<div class="layout"><section class="stage"><div class="title" id="vtitle" aria-live="polite"></div><div id="dia">'
             '<noscript><p>This page draws its diagram with a script. README.md next to it has the same facts as text.</p>'
             '</noscript></div></section><aside><div class="card" id="sel"></div><div class="card" id="about"></div></aside></div>')
     foot = f"Reference as of {THEME.esc(model['last_checked']['date'])}." + (
         " Screenshots load from the files next to this page." if linked and screens else "")
     script = SCRIPT.replace("@@DATA@@", THEME.embed(_page_data(model, trace)))
-    return THEME.page(f"{title} architecture", theme, header, "", body, foot, CSS, screens, script)
+    return THEME.page(f"{title} architecture", theme, header, "", body, foot, CSS, screens, script,
+                      "architecture", trace.get("maps"))
 
 
 LEVEL_TEXT = {1: "System context: the system, the people who use it and the other systems it talks to.",
@@ -612,6 +628,8 @@ def render_readme(model, linked=False):
             line = f"- **{_md(n['name'])}** ({_md(n['kind'])}, {_md(n['type'])}): {_md(n['purpose'])}"
             if n.get("drill_to"):
                 line += f" Opens: {_md(title[n['drill_to']])}."
+            if n.get("no_code"):
+                line += f" No code view: {_md(n['no_code'])}"
             out.append(line)
         if lv["edges"]:
             out += ["", "Connections:", ""]
@@ -652,7 +670,7 @@ def main(argv):
         return _fail(msgs)
     try:
         theme, screens = THEME.load(folder, theme_file), THEME.load_screens(screen_files(model), folder, link)
-        trace = THEME.load_trace(trace_file)
+        trace = THEME.add_maps(THEME.load_trace(trace_file), folder)
     except ValueError as e:
         return _fail(str(e).split("\n"))
     lost = [f"level '{lv['id']}', node '{n['id']}': capability '{c}' is not in the trace file"
@@ -663,6 +681,9 @@ def main(argv):
     page, readme = render_html(model, theme, screens, link, trace), render_readme(model, link and bool(screens))
     for line in THEME.leftovers(model):
         print(f"gen_arch: check {line}", file=sys.stderr)
+    if model["depth"] < 4:
+        print(f"gen_arch: check depth is {model['depth']}, so the code level (4) is left out; "
+              "use 4 unless a lower depth was asked for", file=sys.stderr)
     try:
         THEME.write(folder, page, readme)
     except ValueError as e:

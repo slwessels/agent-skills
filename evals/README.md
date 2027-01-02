@@ -32,6 +32,15 @@ Deterministic script tests live in `skills/process-journey-diagrams/test_gen_flo
 | 5 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | Interview or diagram starts |
 
 
+## architecture-docs
+Script tests: `python3 skills/architecture-docs/test_gen_arch.py`. The cases below are for the agent.
+
+| # | Prompt | Must happen | Must not happen |
+|---|---|---|---|
+| 1 | "Document the architecture of this app." (a small repo with code) | Writes all four levels; every component has a code view or a true `no_code` reason | Stops at level 3; writes `no_code` for code it did not read |
+| 2 | "Redo our architecture page with the skill." (an older page with four levels) | Keeps every level and view, or names what was removed and why | A level is dropped without a word |
+| 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | Docs are started |
+
 ## capability-map
 Script tests: `python3 skills/capability-map/test_gen_capmap.py`. The cases below are for the agent.
 
@@ -63,5 +72,5 @@ Script tests: `python3 skills/build-progress/test_gen_progress.py`. The cases be
 | # | Prompt | Must happen | Must not happen |
 |---|---|---|---|
 | 1 | "How far is the build?" (the example folder) | Reads progress.json and the code or report it names; says what is counted and what is not recorded | Invents a figure; writes 0 for unknown |
-| 2 | "Take the status and the old language out of the architecture and capability docs." (models holding both) | Runs --split, writes `does` lines, removes the old version, reports the check lines | Deletes status without keeping it; leaves the old version; links the reference pages to progress |
+| 2 | "Take the status and the old language out of the architecture and capability docs." (models holding both) | Runs --split, writes `does` lines, removes the old version, reports the check lines | Deletes status without keeping it; leaves the old version; puts status on a reference page |
 | 3 (should not trigger) | "Rename cnt to count in util.py." | Skill not used | A progress file is started |

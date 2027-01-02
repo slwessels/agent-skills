@@ -1,6 +1,6 @@
 ---
 name: build-progress
-description: Keep build status apart from the reference docs. One page that overlays built and tested status, gaps, open questions, decisions and wording to fix on the same capability and journey-step ids as the architecture, capability and journey maps, from one status file. Private by default; it links to the reference maps and they never link back. Use when asked how much is built or tested, for a build map, status or progress page, a gap list, or to take status, old versions and rollout notes out of the architecture, capability or journey docs.
+description: Keep build status apart from the reference docs. One page that overlays built and tested status, gaps, open questions, decisions and wording to fix on the same capability and journey-step ids as the architecture, capability and journey maps, from one status file. Private by default; it and the three maps link to each other. Use when asked how much is built or tested, for a build map, status or progress page, a gap list, or to take status, old versions and rollout notes out of the architecture, capability or journey docs.
 ---
 
 # Build progress
@@ -11,9 +11,19 @@ The three maps are the technical reference: what the system is, in its agreed de
 |---|---|
 | Agreed scope, built or not | Which of it is built and tested |
 | No status, percentages, old versions, rollout notes or open questions | Status, gaps, open questions, decisions, wording to fix |
-| Safe to hand to a reader of the product | Internal. Never linked from the reference pages |
+| Safe to hand to a reader of the product | Internal. The reference pages link to it but carry none of its status |
 
 You write `docs/progress/progress.json`; `gen_progress.py` (next to this file) checks every id against the three models and writes `index.html` and `README.md` beside it.
+
+## The four maps link to each other
+Architecture, capabilities, journeys and build progress each carry a switcher to the other three. Keep the folders side by side as `docs/architecture`, `docs/capabilities`, `docs/journeys` and `docs/progress` and it finds them. Rerun the others after you add a map. When the pages are published at their own addresses, write them once in `docs/maps.json` and rebuild all four:
+
+```json
+{"architecture": "https://example.com/architecture", "capabilities": "https://example.com/capabilities",
+ "journeys": "https://example.com/journeys", "progress": "https://example.com/progress"}
+```
+
+`null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
 
 ## The file
 `example/docs/progress/progress.json` shows the shape. Strict: a key that is not listed is refused.

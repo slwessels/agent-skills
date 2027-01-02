@@ -11,6 +11,16 @@ You do not draw. You read the code and write one model file, `architecture.json`
 
 On the page, one click on a box marked `zoom in` opens its inside, with the neighbours from the level above around it; `Up one level`, the breadcrumbs, Escape and the Back button go up. Pointing at or tapping any other box shows its details, screens and connections beside the diagram.
 
+## The four maps link to each other
+Architecture, capabilities, journeys and build progress each carry a switcher to the other three. Keep the folders side by side as `docs/architecture`, `docs/capabilities`, `docs/journeys` and `docs/progress` and it finds them. Rerun the others after you add a map. When the pages are published at their own addresses, write them once in `docs/maps.json` and rebuild all four:
+
+```json
+{"architecture": "https://example.com/architecture", "capabilities": "https://example.com/capabilities",
+ "journeys": "https://example.com/journeys", "progress": "https://example.com/progress"}
+```
+
+`null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
+
 ## Depth (a setting)
 Take the depth from the request. If none is given, use **4**: write every level, down to code. Go lower only when the request asks for a lower depth, and then write no level above it.
 1. **System Context**: the system, its users, and the other systems it talks to.
@@ -35,7 +45,7 @@ Make one model that a new reader understands in a minute. Do not make a second m
 
 ## The model
 One JSON object. Strict: a key that is not listed here is refused. Never write coordinates (no x, y, width, height, points): the script places everything.
-- `links` (optional): at most 6 of `{"label": "Capability map", "href": "../capabilities/index.html"}` shown in the header.
+- `links` (optional): at most 6 other links for the header, `{"label": "Glossary", "href": "https://example.com/glossary"}`. The other maps need no entry.
 - `project`: the project's name by role or its public repo name.
 - `depth`: 1 to 4, the depth the task gave.
 - `last_checked`: `{"commit": "<full sha>", "date": "YYYY-MM-DD"}`. The sha is the commit you read (`git rev-parse HEAD`).
@@ -45,7 +55,7 @@ One JSON object. Strict: a key that is not listed here is refused. Never write c
 
 Optional keys (add them only when you have the fact):
 - On the model: `intro` (one or two sentences shown in the header).
-- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links).
+- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links), `no_code` (only on a level 3 component with no code view: why, in one sentence).
 
 ```json
 {
@@ -84,7 +94,13 @@ Rules the script enforces (it exits 1 and names each fault):
 - Merge parallel edges between the same two nodes into one labelled edge. No edge from a node to itself.
 - Edge labels are 1 to 4 words, verb first.
 - Levels above the depth, and level 4 at a depth below 4, are refused.
+- At depth 4 the code level is not optional: every level 3 `component` has `drill_to` to its level 4 view, or a `no_code` reason. At least one level 4 view must exist.
 - Layers by kind, top to bottom: people, the system's own parts (callers above callees), data stores, externals. Put each thing in its right kind; the layout follows from that.
+
+## The code level (4)
+This is the design level, and people miss it when it is gone. One view per component: the files, classes or main functions inside it, the tables it writes, and the calls between them, each with its `sources`. Read them from the code. If you only have a report and no code, get the code; do not stop at level 3 without saying so. `no_code` is for a component with nothing of its own inside (a route table, a wrapper round a library), never for "not read yet". A view over 12 boxes: group by file.
+
+When you update older docs or a hand-made page, compare levels first: every level and view the old one had is still there, or you say which one you removed and why.
 
 ## Screenshots in the levels
 Put the pictures in a `screens/` folder next to the model (png, jpg, webp or svg, at most 2 MB each). Attach each to the box that shows that screen, at the level where a reader looks for it. Use only screens with made-up data: look at every picture before you add it, and leave out one that shows a real person, account, key or internal address. The script embeds the pictures in the page; `--link-screens` links the files instead (smaller page, but keep the folder with it).

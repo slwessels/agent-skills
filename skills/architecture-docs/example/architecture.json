@@ -264,7 +264,8 @@
      "purpose": "Maps each request to a handler.",
      "sources": [
       "src/api/main.py"
-     ]
+     ],
+     "no_code": "A route table only: it maps each address to a component."
     },
     {
      "id": "catalogue",
@@ -274,7 +275,8 @@
      "purpose": "Lists and searches products.",
      "sources": [
       "src/api/catalogue.py"
-     ]
+     ],
+     "drill_to": "catalogue-code"
     },
     {
      "id": "orders",
@@ -295,7 +297,8 @@
      "purpose": "Starts and confirms card payments.",
      "sources": [
       "src/api/payments.py"
-     ]
+     ],
+     "drill_to": "payments-code"
     },
     {
      "id": "queue",
@@ -305,7 +308,8 @@
      "purpose": "Hands slow work to the background worker.",
      "sources": [
       "src/api/queue.py"
-     ]
+     ],
+     "no_code": "One call to a hosted queue; the Orders code view shows where it is used."
     },
     {
      "id": "db",
@@ -443,6 +447,106 @@
      "from": "place",
      "to": "mail",
      "label": "queues receipt"
+    }
+   ]
+  },
+  {
+   "id": "catalogue-code",
+   "title": "Catalogue code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "search",
+     "kind": "component",
+     "name": "search_products",
+     "type": "Function",
+     "purpose": "Finds products that match the words typed.",
+     "sources": [
+      "src/api/catalogue.py"
+     ]
+    },
+    {
+     "id": "detail",
+     "kind": "component",
+     "name": "read_product",
+     "type": "Function",
+     "purpose": "Returns one product with its price and stock.",
+     "sources": [
+      "src/api/catalogue.py"
+     ]
+    },
+    {
+     "id": "products",
+     "kind": "store",
+     "name": "products",
+     "type": "Database table",
+     "purpose": "One row per product: name, price and stock.",
+     "sources": [
+      "src/api/models.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "search",
+     "to": "products",
+     "label": "queries by name"
+    },
+    {
+     "from": "detail",
+     "to": "products",
+     "label": "reads one row"
+    }
+   ]
+  },
+  {
+   "id": "payments-code",
+   "title": "Payments code",
+   "level": 4,
+   "parent": "api-parts",
+   "nodes": [
+    {
+     "id": "start",
+     "kind": "component",
+     "name": "start_charge",
+     "type": "Function",
+     "purpose": "Asks the payment provider to charge the card.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "record",
+     "kind": "component",
+     "name": "record_result",
+     "type": "Function",
+     "purpose": "Stores what the provider answered.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    },
+    {
+     "id": "pay",
+     "kind": "external",
+     "name": "Payment provider",
+     "type": "External system",
+     "purpose": "Takes card payments.",
+     "sources": [
+      "src/api/payments.py"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "start",
+     "to": "pay",
+     "label": "sends charge"
+    },
+    {
+     "from": "start",
+     "to": "record",
+     "label": "passes the answer"
     }
    ]
   }

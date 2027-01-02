@@ -126,11 +126,7 @@ def render(model, theme, screens, folder, trace):
     header = f'<div class="kicker">{esc(title)}</div><h1>Business capability map</h1>'
     if model.get("intro"):
         header += f'<p>{esc(model["intro"])}</p>'
-    links = [(x["label"], x["href"]) for x in model.get("links", [])] or [
-        (label, trace["pages"][k]) for k, label in (("journeys", "Journey map"), ("architecture", "Architecture"))
-        if trace["pages"].get(k)]
-    if links:
-        header += "<p>" + " &middot; ".join(f'<a href="{esc(h)}">{esc(t)}</a>' for t, h in links) + "</p>"
+    header += kit.extra_links(model, trace.get("maps", {}))
     header += f'<div class="kpis"><div><b>{len(caps)}</b>capabilities</div><div><b>{parts}</b>parts</div>'
     if total_reqs:
         header += f'<div><b>{total_reqs}</b>requirements</div>'
@@ -182,7 +178,8 @@ def render(model, theme, screens, folder, trace):
         body.append('<h2 id="notes">Key points</h2><ul>' + "".join(f"<li>{esc(x)}</li>" for x in model["notes"]) + "</ul>")
 
     page = kit.page(f"{title} capability map", theme, header, nav, "".join(body),
-                    f"Reference as of {esc(model['as_of'])}.", CSS, screens)
+                    f"Reference as of {esc(model['as_of'])}.", CSS, screens,
+                    here="capabilities", maps=trace.get("maps"))
 
     out = [f"# {md(model['project'])}: business capability map", "", f"Reference as of {model['as_of']}.", ""]
     for layer, cap in caps:

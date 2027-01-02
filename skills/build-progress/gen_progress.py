@@ -7,7 +7,7 @@ Usage: python3 gen_progress.py <docs/progress> [--theme theme.json] [--trace tra
 Reads <folder>/progress.json and the reference models next to it (../capabilities/capability-map.json,
 ../journeys/journey-map.json, ../architecture/architecture.json) and writes <folder>/index.html and README.md:
 built and tested status, gaps, open questions and decisions against the same capability and step ids. Every id in
-progress.json must exist in a model. The page links to the reference pages; they never link back. Keep it private.
+progress.json must exist in a model. All four pages link to each other. This one holds status: keep it private.
 --split moves the progress found in older models out of them into <docs>/progress/progress.json. It rewrites the
 models, never an existing progress.json.
 """
@@ -204,6 +204,7 @@ def render(data, ids, theme, trace, models, docs):
     left_names = sorted(ids[i]["name"] for i in left)
     left |= {p for c in left for p in ids.get(c, {}).get("parts", [])}
     pages = {k: f"../{k}/index.html" for k in models}
+    pages.update({k: v for k, v in trace.get("maps", {}).items() if k != "progress"})
     pages.update(data.get("pages", {}))
     links = {"pages": pages}
 
@@ -242,10 +243,7 @@ def render(data, ids, theme, trace, models, docs):
     header = f'<div class="kicker">{esc(title)} &middot; Internal</div><h1>Build progress</h1>'
     if data.get("intro"):
         header += f'<p>{esc(data["intro"])}</p>'
-    header += f'<p>Status on {esc(data["as_of"])}.'
-    header += "".join(f' <a href="{esc(pages[k])}">{label}</a>' for k, label in
-                      (("architecture", "Architecture"), ("capabilities", "Capabilities"), ("journeys", "Journeys")) if k in pages)
-    header += "</p><div class=\"kpis\">"
+    header += f'<p>Status on {esc(data["as_of"])}.</p><div class="kpis">'
     if built is not None:
         header += f'<div><b>{built}%</b>built</div>'
     if tested is not None:
@@ -344,8 +342,9 @@ def render(data, ids, theme, trace, models, docs):
         body.append('<h2 id="notes">Notes</h2><ul>' + "".join(f"<li>{esc(x)}</li>" for x in data["notes"]) + "</ul>")
         out += ["## Notes", ""] + [f"- {md(x)}" for x in data["notes"]] + [""]
     page = kit.page(f"{title} build progress", theme, header, nav, "".join(body),
-                    "Internal. Do not share without the owner's approval. Reference pages do not link here.",
-                    CSS, {}, TOGGLE)
+                    "Internal. Do not share without the owner's approval.",
+                    CSS, {}, TOGGLE,
+                    "progress", dict(trace.get("maps", {}), **data.get("pages", {})))
     summary = (f"built {'not recorded' if built is None else f'{built}%'}, {len(parts)} of {len(all_parts)} parts and "
                f"{len(steps)} of {len(step_ids)} steps recorded, {len(gaps)} gaps, {len(questions)} questions")
     return page, "\n".join(out), summary
@@ -469,7 +468,7 @@ def main(argv):
         msgs = problems(data, ids)
         if msgs:
             return fail(msgs)
-        theme, trace = kit.load(folder, theme_file), kit.load_trace(trace_file)
+        theme, trace = kit.load(folder, theme_file), kit.add_maps(kit.load_trace(trace_file), folder)
         page, readme, summary = render(data, ids, theme, trace, models, docs)
         kit.write(folder, page, readme)
     except ValueError as e:

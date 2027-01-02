@@ -21,6 +21,8 @@ A made-up online shop.
 - Level 2: Containers
 - Level 3: Shop API parts
 - Level 4: Orders code
+- Level 4: Catalogue code
+- Level 4: Payments code
 
 ## Level 1: System context
 
@@ -94,11 +96,11 @@ Components: the main building blocks inside one container.
 
 Parts:
 
-- **Request router** (component, URL routes): Maps each request to a handler.
-- **Catalogue** (component, Product search): Lists and searches products.
+- **Request router** (component, URL routes): Maps each request to a handler. No code view: A route table only: it maps each address to a component.
+- **Catalogue** (component, Product search): Lists and searches products. Opens: Level 4: Catalogue code.
 - **Orders** (component, Order rules): Creates orders and checks stock. Opens: Level 4: Orders code.
-- **Payments** (component, Payment client): Starts and confirms card payments.
-- **Job queue** (component, Queue client): Hands slow work to the background worker.
+- **Payments** (component, Payment client): Starts and confirms card payments. Opens: Level 4: Payments code.
+- **Job queue** (component, Queue client): Hands slow work to the background worker. No code view: One call to a hosted queue; the Orders code view shows where it is used.
 - **Shop database** (store, SQL database): Products, orders and customers.
 - **Payment provider** (external, External system): Takes card payments for orders.
 
@@ -146,3 +148,42 @@ Sources:
 - `src/api/orders.py`
 - `src/api/payments.py`
 - `src/api/queue.py`
+
+## Level 4: Catalogue code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **search_products** (component, Function): Finds products that match the words typed.
+- **read_product** (component, Function): Returns one product with its price and stock.
+- **products** (store, Database table): One row per product: name, price and stock.
+
+Connections:
+
+- search_products to products: queries by name
+- read_product to products: reads one row
+
+Sources:
+
+- `src/api/catalogue.py`
+- `src/api/models.py`
+
+## Level 4: Payments code
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **start_charge** (component, Function): Asks the payment provider to charge the card.
+- **record_result** (component, Function): Stores what the provider answered.
+- **Payment provider** (external, External system): Takes card payments.
+
+Connections:
+
+- start_charge to Payment provider: sends charge
+- start_charge to record_result: passes the answer
+
+Sources:
+
+- `src/api/payments.py`

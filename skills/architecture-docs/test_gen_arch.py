@@ -50,6 +50,37 @@ class Generator(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("is progress, not reference", done.stderr)
 
+    def test_a_component_may_not_drop_its_code_level_in_silence(self):
+        def change(m):
+            node = [n for lv in m["levels"] for n in lv["nodes"] if n["id"] == "router"][0]
+            del node["no_code"]
+        done, docs = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("node 'router': at depth 4 a component opens its code", done.stderr)
+        self.assertFalse((docs / "index.html").exists())
+
+    def test_depth_four_needs_a_code_view(self):
+        def change(m):
+            m["levels"] = [lv for lv in m["levels"] if lv["level"] < 4]
+            for n in (n for lv in m["levels"] if lv["level"] == 3 for n in lv["nodes"] if n["kind"] == "component"):
+                n.pop("drill_to", None)
+                n["no_code"] = "not read"
+        done, _ = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("no level 4 (code) view", done.stderr)
+
+    def test_a_lower_depth_is_said_aloud(self):
+        def change(m):
+            m["depth"] = 3
+            m["levels"] = [lv for lv in m["levels"] if lv["level"] < 4]
+            for n in (n for lv in m["levels"] for n in lv["nodes"]):
+                n.pop("no_code", None)
+                if str(n.get("drill_to", "")).endswith("-code"):
+                    del n["drill_to"]
+        done, _ = self.run_on(change)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("the code level (4) is left out", done.stderr)
+
     def test_dark_mode_page(self):
         done, docs = self.run_on(theme={"mode": "dark", "colors": {"brand": "#000080"}})
         self.assertEqual(done.returncode, 0, done.stderr)

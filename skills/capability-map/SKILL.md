@@ -9,6 +9,16 @@ One page that a business person understands in a minute: what the business must 
 
 You do not draw. You write `capability-map.json`; `gen_capmap.py` (next to this file) checks it and writes `index.html` and `README.md`.
 
+## The four maps link to each other
+Architecture, capabilities, journeys and build progress each carry a switcher to the other three. Keep the folders side by side as `docs/architecture`, `docs/capabilities`, `docs/journeys` and `docs/progress` and it finds them. Rerun the others after you add a map. When the pages are published at their own addresses, write them once in `docs/maps.json` and rebuild all four:
+
+```json
+{"architecture": "https://example.com/architecture", "capabilities": "https://example.com/capabilities",
+ "journeys": "https://example.com/journeys", "progress": "https://example.com/progress"}
+```
+
+`null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
+
 ## A reference, not a status report
 - Show the whole agreed scope, built or not, without marking which.
 - No percentages, status, old versions, migration or rollout notes, open questions or "what is there now". Those go in `progress.json` (`build-progress` skill). The script refuses the old keys and points at text that reads like them.
@@ -29,7 +39,7 @@ Strict: a key that is not listed is refused. `example/capability-map.json` shows
 | Key | Holds |
 |---|---|
 | `project`, `as_of`, `layers` (needed) | Name, date (2026-01-31), layers |
-| `intro`, `links` | Two sentences for the header; links to the other reference maps (`label`, `href`: relative or https) |
+| `intro`, `links` | Two sentences for the header; any other header links (`label`, `href`: relative or https). The other maps need no entry |
 | `layers` | `name` and `capabilities`: `id`, `name`, `parts`; optional `screens` |
 | part | `id` such as `2.1` and `name` (needed); `does` (one sentence) |
 | `rules` | `text`, `capability` (or `all`) |

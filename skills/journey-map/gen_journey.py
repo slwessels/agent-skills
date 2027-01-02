@@ -135,11 +135,7 @@ def render(model, theme, screens, folder, trace):
     header = f'<div class="kicker">{esc(title)}</div><h1>Journey map</h1>'
     if model.get("intro"):
         header += f'<p>{esc(model["intro"])}</p>'
-    links = [(x["label"], x["href"]) for x in model.get("links", [])] or [
-        (label, trace["pages"][k]) for k, label in (("capabilities", "Capability map"), ("architecture", "Architecture"))
-        if trace["pages"].get(k)]
-    if links:
-        header += "<p>" + " &middot; ".join(f'<a href="{esc(h)}">{esc(t)}</a>' for t, h in links) + "</p>"
+    header += kit.extra_links(model, trace.get("maps", {}))
     header += '<div class="kpis">' + "".join(
         f'<div><b>{len(_steps(j))}</b>{esc(j["name"])} steps</div>' for j in model["journeys"]) + "</div>"
     nav = "".join(f'<button type="button" data-j="j-{esc(j["id"])}" aria-pressed="false">{esc(j["name"])}</button>'
@@ -187,7 +183,8 @@ def render(model, theme, screens, folder, trace):
             body.append("</ol></div>")
         body.append("</section>")
     foot = f"Reference as of {esc(model['as_of'])}."
-    page = kit.page(f"{title} journey map", theme, header, nav, "".join(body), foot, CSS, screens, TABS)
+    page = kit.page(f"{title} journey map", theme, header, nav, "".join(body), foot, CSS, screens, TABS,
+                    "journeys", trace.get("maps"))
     used = {(Path(folder) / f).resolve() for f in screen_files(model)}
     shots_dir = Path(folder) / "screens"
     unused = sorted(p.name for p in shots_dir.rglob("*") if p.suffix.lower() in kit.IMAGES and p.resolve() not in used) \

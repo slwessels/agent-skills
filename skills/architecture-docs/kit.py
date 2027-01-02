@@ -361,7 +361,11 @@ a.chip{color:var(--link)}a.chip:hover{border-color:var(--link)}
 #lb button:disabled{opacity:.4;cursor:default}#lbx{margin-left:auto}
 #lb .lbs{flex:1;overflow:auto;max-width:1200px;width:100%;margin:0 auto}#lb img{display:block;max-width:100%;margin:0 auto;border-radius:8px}
 body.lbopen{overflow:hidden}
-@media(max-width:640px){.table table{min-width:540px}header{padding:1.3rem 4vw 1.1rem}.kpis div{padding:.4rem .7rem}.kpis b{font-size:1.25rem}main{padding:.7rem 3vw 2rem}th,td{padding:.45rem .5rem}}
+nav.maps{position:sticky;top:0;z-index:6;background:var(--deep);color:var(--deep-ink);padding:.3rem 4vw;display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--deep-line)}
+nav.maps a,nav.maps span{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:.3rem .7rem;border-radius:8px;border:1px solid var(--deep-line);color:var(--deep-ink);font-weight:700;font-size:.84rem;text-decoration:none;white-space:nowrap}
+nav.maps a:hover{border-color:var(--hl)}nav.maps [aria-current]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mapped nav.bar{top:49px}html.mapped{scroll-padding-top:7.4rem}
+@media(max-width:640px){nav.maps{padding:.3rem 2vw;gap:.2rem}nav.maps a,nav.maps span{padding:.3rem .45rem;font-size:.76rem}.table table{min-width:540px}header{padding:1.3rem 4vw 1.1rem}.kpis div{padding:.4rem .7rem}.kpis b{font-size:1.25rem}main{padding:.7rem 3vw 2rem}th,td{padding:.45rem .5rem}}
 """
 
 # Click a picture to see it whole; Previous and Next (or the arrow keys) walk the pictures of its group.
@@ -409,15 +413,88 @@ def embed(obj):
     return json.dumps(obj, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def page(title, theme, header, nav, body, foot, css_extra, screens, script=""):
+# ---------------------------------------------------------------- the four maps and how they reach each other
+
+MAPS = (("architecture", "Architecture", "architecture.json"), ("capabilities", "Capabilities", "capability-map.json"),
+        ("journeys", "Journeys", "journey-map.json"), ("progress", "Build progress", "progress.json"))
+# The anchors each page has: a link to another map keeps your place when both pages have that kind of anchor.
+ANCHORS = {"capabilities": ("cap-", "part-"), "journeys": ("s-",), "progress": ("cap-", "part-", "s-")}
+
+
+def add_maps(trace, folder):
+    """The trace with trace["maps"]: where each map is. Per map, the first of <docs>/maps.json, the trace
+    file and a sibling folder that holds that map's model. `null` in maps.json leaves a map out."""
+    docs = Path(folder).resolve().parent
+    named, f = {}, docs / "maps.json"
+    if f.is_file():
+        try:
+            named = json.loads(f.read_text(encoding="utf-8"))
+            assert isinstance(named, dict) and set(named) <= {k for k, _, _ in MAPS}
+            assert all(v is None or safe_href(v) for v in named.values())
+        except (ValueError, OSError, RecursionError, AssertionError):
+            raise ValueError(f"{f} takes architecture, capabilities, journeys and progress, each a relative "
+                             "path, an https address or null")
+    maps = {}
+    for key, _, model in MAPS:
+        href = named[key] if key in named else trace["pages"].get(key) or (
+            f"../{key}/index.html" if (docs / key / model).is_file() else None)
+        if href:
+            maps[key] = href
+    pages = {k: v for k, v in {**trace["pages"], **maps}.items() if named.get(k, "") is not None}
+    return dict(trace, maps=maps, pages=pages)
+
+
+def new_tab(href):
+    """A published page sits in a frame, so an https link has to open its own tab."""
+    return ' target="_blank" rel="noopener"' if href.startswith("https://") else ""
+
+
+def map_bar(here, maps):
+    """The switcher at the top of every map, or nothing when this is the only one."""
+    if not any(k != here and maps.get(k) for k, _, _ in MAPS):
+        return ""
+    out = []
+    for key, label, _ in MAPS:
+        if key == here:
+            out.append(f'<span aria-current="page">{label}</span>')
+        elif maps.get(key):
+            href = maps[key].split("#")[0]
+            keep = "|".join(a for a in ANCHORS.get(key, ()) if a in ANCHORS.get(here, ()))
+            data = f' data-keep="{keep}" data-base="{esc(href)}"' if keep else ""
+            out.append(f'<a href="{esc(href)}"{new_tab(href)}{data}>{label}</a>')
+    return '<nav class="maps" aria-label="Maps">' + "".join(out) + "</nav>"
+
+
+# Keep your place: from a capability or a journey step, the same one on the page you switch to.
+KEEP = """<script>
+(function(){"use strict";
+function keep(ev){var a=ev.target.closest&&ev.target.closest("nav.maps a[data-keep]");if(!a)return;var h=location.hash.slice(1);
+ a.setAttribute("href",a.getAttribute("data-base")+(new RegExp("^("+a.getAttribute("data-keep")+")").test(h)?"#"+h:""))}
+["click","auxclick","contextmenu"].forEach(function(t){document.addEventListener(t,keep,true)});
+})();
+</script>"""
+
+
+def extra_links(model, maps):
+    """The model's own header links, less any that only repeat the switcher."""
+    mine = {h.split("#")[0] for h in maps.values()}
+    links = [(x["label"], x["href"]) for x in model.get("links", []) if x["href"].split("#")[0] not in mine]
+    if not links:
+        return ""
+    return "<p>" + " &middot; ".join(f'<a href="{esc(h)}"{new_tab(h)}>{esc(t)}</a>' for t, h in links) + "</p>"
+
+
+def page(title, theme, header, nav, body, foot, css_extra, screens, script="", here="", maps=None):
     """A whole self-contained page. `header`, `nav`, `body`, `foot`, `script` are trusted HTML built with esc()."""
     logo = f'<img class="logo" src="{theme["logo"]}" alt="">' if theme.get("logo") else ""
     bar = f'<nav class="bar" id="bar" aria-label="Sections">{nav}</nav>' if nav is not None else ""
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
+    switch = map_bar(here, maps or {})
+    mapped = ' class="mapped"' if switch else ""
+    return (f'<!doctype html><html lang="en"{mapped}><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{css(theme)}{BASE_CSS}{css_extra}'
-            f'</style></head><body><header>{logo}{header}</header>{bar}<main>{body}</main>'
+            f'</style></head><body{mapped}>{switch}<header>{logo}{header}</header>{bar}<main>{body}</main>'
             f'<footer>{foot}</footer><script type="application/json" id="pictures">{embed(screens)}</script>'
-            f'{VIEWER}{script}</body></html>\n')
+            f'{VIEWER}{KEEP if switch else ""}{script}</body></html>\n')
 
 
 # ---------------------------------------------------------------- traceability (trace.json from the traceability skill)
@@ -453,7 +530,8 @@ def page_link(trace, page_key, anchor, label, cls="chip"):
     href = trace["pages"].get(page_key)
     if not href:
         return f'<span class="{cls}">{esc(label)}</span>'
-    return f'<a class="{cls}" href="{esc(href.split("#")[0])}#{quote(anchor, safe=".-_:")}">{esc(label)}</a>'
+    return (f'<a class="{cls}" href="{esc(href.split("#")[0])}#{quote(anchor, safe=".-_:")}"{new_tab(href)}>'
+            f'{esc(label)}</a>')
 
 
 def state_chip(state):
@@ -513,7 +591,7 @@ def run(argv, model_name, problems, render, screen_files):
         return fail(msgs)
     try:
         theme, screens = load(folder, theme_file), load_screens(screen_files(model), folder, link)
-        trace = load_trace(trace_file)
+        trace = add_maps(load_trace(trace_file), folder)
     except ValueError as e:
         return fail(str(e).split("\n"))
     page_html, readme, summary = render(model, theme, screens, folder, trace)

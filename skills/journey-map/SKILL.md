@@ -9,6 +9,16 @@ What each kind of person does, step by step, with the screen for each step, in t
 
 You write `journey-map.json`; `gen_journey.py` (next to this file) checks it and writes `index.html` and `README.md`. Do not edit those by hand.
 
+## The four maps link to each other
+Architecture, capabilities, journeys and build progress each carry a switcher to the other three. Keep the folders side by side as `docs/architecture`, `docs/capabilities`, `docs/journeys` and `docs/progress` and it finds them. Rerun the others after you add a map. When the pages are published at their own addresses, write them once in `docs/maps.json` and rebuild all four:
+
+```json
+{"architecture": "https://example.com/architecture", "capabilities": "https://example.com/capabilities",
+ "journeys": "https://example.com/journeys", "progress": "https://example.com/progress"}
+```
+
+`null` leaves a map out of every switcher. An `https` link opens in a new tab. The switcher names the build progress page; that page stays private, so if outside readers can open a reference page, tell the owner they will see a link they cannot open.
+
 ## A reference, not a status report
 - Show every agreed step, built or not, without marking which.
 - No status, "not built", warnings, open questions, wording faults or rollout notes. Those go in `progress.json` (`build-progress` skill). The script refuses the old keys and points at text that reads like them.
@@ -31,7 +41,7 @@ Strict: a key that is not listed is refused. `example/journey-map.json` shows th
 | Key | Holds |
 |---|---|
 | `project`, `as_of`, `journeys` (needed) | Name, date (2026-01-31), at most 8 journeys |
-| `intro`, `links` | Header text; links to the other reference maps |
+| `intro`, `links` | Header text; any other header links. The other maps need no entry |
 | journey | `id`, `name`, `who`, `phases` (each `name`, `steps`) |
 | step (needed) | `id`, `name`, `action` (what the person does) |
 | step (optional) | `screens` (`file`, `caption`, `channel` such as "Staff screen"), `ref` (procedure number), `actions` (the buttons, shown when there is no picture), `next` (`to`, `when`) for branches |
