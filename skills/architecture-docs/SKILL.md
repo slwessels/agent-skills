@@ -55,7 +55,7 @@ One JSON object. Strict: a key that is not listed here is refused. Never write c
 
 Optional keys (add them only when you have the fact):
 - On the model: `intro` (one or two sentences shown in the header).
-- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links), `no_code` (only on a level 3 component with no code view: why, in one sentence).
+- On a node: `screens` (at most 8 of `{"file": "screens/login.png", "caption": "Sign-in"}`), `capabilities` (ids from the capability map that this box serves; with `--trace` they show as links), `no_code` (only on a level 3 component with no code view: why, in one sentence), `schema` and `groups` (only on a level 2 `store`: see the database drill-down).
 
 ```json
 {
@@ -100,6 +100,22 @@ Rules the script enforces (it exits 1 and names each fault):
 
 ## Every box opens (3)
 A reader expects to open any container or data store and find what is inside. Do them all, not the interesting ones: a web front end opens into its screens and client, a database into its table groups and then its tables, an off-the-shelf server into what you configured in it. If the levels get large, that is the design; split the work by container. For a page made by another script from the same `architecture.json`, run `gen_arch.py <folder> --check` to hold it to the same rules.
+
+## Database drill-down: from the real schema
+Never type a database's tables by hand. Give the level 2 `store` a schema file written by [tbls](https://github.com/k1LoW/tbls), and the script draws its levels 3 and 4: table groups, then each group's tables with their foreign-key lines and a list of columns, types, keys, checks, triggers and indexes under the diagram.
+
+1. Use a database you may read: a local or throwaway one with the project's migrations applied. Do not point at production unless the author says so. If tbls is not installed, ask the author to install it; do not download it yourself.
+2. `tbls out "<connection string>" -t json -o docs/architecture/db.schema.json`. Keep the connection string out of the repo.
+3. On the store: `"schema": "db.schema.json"`, no `drill_to`, and name the groups by what the business calls them:
+
+```json
+"groups": [{"name": "Orders", "tables": ["orders", "order_lines", "payments"]},
+           {"name": "Catalogue", "tables": ["products", "discount_codes"]}]
+```
+
+Every table is in exactly one group, at most 12 tables a group and 12 groups; the script names a table you missed or invented. Without `groups` it groups by foreign keys, which is a first look, not the finished page. `capabilities`, `purpose` and the rest of the store stay as they are. Run tbls again after a migration.
+
+The page shows names, types, keys, comments, check rules, trigger names and index names, never default values, trigger bodies or rows. The schema file itself holds more (defaults, view and trigger code): read it before you commit it. `example/db.schema.json` is a small one.
 
 ## The code level (4)
 This is the design level, and people miss it when it is gone. One view per component: the files, classes or main functions inside it, the tables it writes, and the calls between them, each with its `sources`. Read them from the code. If you only have a report and no code, get the code; do not stop at level 3 without saying so. `no_code` is for a component with nothing of its own inside (a route table, a wrapper round a library), never for "not read yet". A view over 12 boxes: group by file.

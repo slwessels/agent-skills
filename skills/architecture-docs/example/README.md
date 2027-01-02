@@ -22,16 +22,17 @@ A made-up online shop.
 - Level 3: Shop API parts
 - Level 3: Web app parts
 - Level 3: Worker parts
-- Level 3: Database parts
 - Level 3: Search service parts
+- Level 3: Shop database schema
 - Level 4: Orders code
 - Level 4: Catalogue code
 - Level 4: Payments code
 - Level 4: Shop pages code
 - Level 4: Mailer code
-- Level 4: Product tables code
-- Level 4: Order tables code
 - Level 4: Indexer code
+- Level 4: Customers
+- Level 4: Catalogue
+- Level 4: Orders
 
 ## Level 1: System context
 
@@ -72,7 +73,7 @@ Parts:
 - **Web app** (container, Browser app): The pages the customer sees. Opens: Level 3: Web app parts.
 - **Shop API** (container, Python service): Catalogue, orders and payments behind one interface. Opens: Level 3: Shop API parts.
 - **Background worker** (container, Python process): Sends emails and other slow jobs from a queue. Opens: Level 3: Worker parts.
-- **Shop database** (store, SQL database): Products, orders and customers. Opens: Level 3: Database parts.
+- **Shop database** (store, SQL database): Products, orders and customers. Opens: Level 3: Shop database schema.
 - **Payment provider** (external, External system): Takes card payments for orders.
 - **Email service** (external, External system): Sends order emails to customers.
 - **Search service** (container, Search index): Lets buyers search the catalogue. Opens: Level 3: Search service parts.
@@ -168,23 +169,6 @@ Sources:
 - `src/worker/mailer.py`
 - `src/worker/main.py`
 
-## Level 3: Database parts
-
-Components: the main building blocks inside one container.
-
-Parts:
-
-- **Product tables** (component, Table group): What the shop sells. Opens: Level 4: Product tables code.
-- **Order tables** (component, Table group): What customers ordered. Opens: Level 4: Order tables code.
-
-Connections:
-
-- Order tables to Product tables: refers to products
-
-Sources:
-
-- `src/api/models.py`
-
 ## Level 3: Search service parts
 
 Components: the main building blocks inside one container.
@@ -196,6 +180,25 @@ Parts:
 Sources:
 
 - `src/search/index.py`
+
+## Level 3: Shop database schema
+
+Components: the main building blocks inside one container.
+
+Parts:
+
+- **Customers** (component, 2 tables): customers, addresses Opens: Level 4: Customers.
+- **Catalogue** (component, 2 tables): products, discount_codes Opens: Level 4: Catalogue.
+- **Orders** (component, 3 tables): orders, order_lines, payments Opens: Level 4: Orders.
+
+Connections:
+
+- Orders to Customers: 2 foreign keys
+- Orders to Catalogue: 2 foreign keys
+
+Sources:
+
+- `db.schema.json`
 
 ## Level 4: Orders code
 
@@ -296,35 +299,6 @@ Sources:
 
 - `src/worker/mailer.py`
 
-## Level 4: Product tables code
-
-Code: the classes or functions inside one component.
-
-Parts:
-
-- **products** (store, Database table): One row per product: name, price and stock.
-
-Sources:
-
-- `src/api/models.py`
-
-## Level 4: Order tables code
-
-Code: the classes or functions inside one component.
-
-Parts:
-
-- **orders** (store, Database table): One row per order: customer, total and state.
-- **order_lines** (store, Database table): One row per product in an order.
-
-Connections:
-
-- order_lines to orders: belongs to
-
-Sources:
-
-- `src/api/models.py`
-
 ## Level 4: Indexer code
 
 Code: the classes or functions inside one component.
@@ -341,3 +315,118 @@ Connections:
 Sources:
 
 - `src/search/index.py`
+
+## Level 4: Customers
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **customers** (store, 4 columns): One row per buyer.
+- **addresses** (store, 5 columns): Table addresses.
+
+### customers
+
+| Column | Type | Key |
+|---|---|---|
+| id | bigint | PK |
+| email | text | unique |
+| name | text |  |
+| created_at | timestamp with time zone |  |
+
+### addresses
+
+| Column | Type | Key |
+|---|---|---|
+| id | bigint | PK |
+| customer_id | bigint | to customers.id |
+| line1 | text |  |
+| city | text |  |
+| postcode | text or empty |  |
+
+Connections:
+
+- addresses to customers: by customer_id
+
+Sources:
+
+- `db.schema.json`
+
+## Level 4: Catalogue
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **products** (store, 5 columns): What the shop sells.
+- **discount_codes** (store, 3 columns): Table discount_codes.
+
+### products
+
+| Column | Type | Key |
+|---|---|---|
+| id | bigint | PK |
+| sku | text | unique |
+| name | text |  |
+| price_cents | integer |  |
+| stock | integer |  |
+
+### discount_codes
+
+| Column | Type | Key |
+|---|---|---|
+| code | text | PK |
+| percent | integer |  |
+| ends_on | date or empty |  |
+
+Sources:
+
+- `db.schema.json`
+
+## Level 4: Orders
+
+Code: the classes or functions inside one component.
+
+Parts:
+
+- **orders** (store, 6 columns): One row per order, from basket to parcel.
+- **order_lines** (store, 4 columns): Table order_lines.
+- **payments** (store, 4 columns): Table payments.
+
+### orders
+
+| Column | Type | Key |
+|---|---|---|
+| id | bigint | PK |
+| customer_id | bigint | to customers.id |
+| address_id | bigint or empty | to addresses.id |
+| discount_code | text or empty | to discount_codes.code |
+| state | text |  |
+| total_cents | integer |  |
+
+### order_lines
+
+| Column | Type | Key |
+|---|---|---|
+| order_id | bigint | PK, to orders.id |
+| product_id | bigint | PK, to products.id |
+| quantity | integer |  |
+| price_cents | integer |  |
+
+### payments
+
+| Column | Type | Key |
+|---|---|---|
+| id | bigint | PK |
+| order_id | bigint | to orders.id |
+| provider_ref | text | unique |
+| result | text |  |
+
+Connections:
+
+- order_lines to orders: by order_id
+- payments to orders: by order_id
+
+Sources:
+
+- `db.schema.json`

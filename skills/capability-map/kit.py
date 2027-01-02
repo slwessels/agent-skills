@@ -126,6 +126,7 @@ def palette(theme):
              "container": c.get("container", mix(brand, "#1168bd", 0.35)),
              "component": c.get("component", mix(panel, accent, 0.18)),
              "external": c.get("external", "#6b7090"), "store": c.get("store", mix(brand, "#0f766e", 0.55))}
+    kinds.update(group=kinds["component"], table=kinds["store"])
     for k, v in kinds.items():
         p[k] = v
         p[k + "-ink"] = ink_on(v)

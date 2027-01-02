@@ -177,7 +177,31 @@
      "sources": [
       "src/api/models.py"
      ],
-     "drill_to": "db-parts"
+     "schema": "db.schema.json",
+     "groups": [
+      {
+       "name": "Customers",
+       "tables": [
+        "customers",
+        "addresses"
+       ]
+      },
+      {
+       "name": "Catalogue",
+       "tables": [
+        "products",
+        "discount_codes"
+       ]
+      },
+      {
+       "name": "Orders",
+       "tables": [
+        "orders",
+        "order_lines",
+        "payments"
+       ]
+      }
+     ]
     },
     {
      "id": "pay",
@@ -695,97 +719,6 @@
      "from": "compose",
      "to": "send",
      "label": "passes the text"
-    }
-   ]
-  },
-  {
-   "id": "db-parts",
-   "title": "Database parts",
-   "level": 3,
-   "parent": "containers",
-   "nodes": [
-    {
-     "id": "catalogue-data",
-     "kind": "component",
-     "name": "Product tables",
-     "type": "Table group",
-     "purpose": "What the shop sells.",
-     "sources": [
-      "src/api/models.py"
-     ],
-     "drill_to": "products-code"
-    },
-    {
-     "id": "order-data",
-     "kind": "component",
-     "name": "Order tables",
-     "type": "Table group",
-     "purpose": "What customers ordered.",
-     "sources": [
-      "src/api/models.py"
-     ],
-     "drill_to": "orders-tables-code"
-    }
-   ],
-   "edges": [
-    {
-     "from": "order-data",
-     "to": "catalogue-data",
-     "label": "refers to products"
-    }
-   ]
-  },
-  {
-   "id": "products-code",
-   "title": "Product tables code",
-   "level": 4,
-   "parent": "db-parts",
-   "nodes": [
-    {
-     "id": "products",
-     "kind": "store",
-     "name": "products",
-     "type": "Database table",
-     "purpose": "One row per product: name, price and stock.",
-     "sources": [
-      "src/api/models.py"
-     ]
-    }
-   ],
-   "edges": []
-  },
-  {
-   "id": "orders-tables-code",
-   "title": "Order tables code",
-   "level": 4,
-   "parent": "db-parts",
-   "nodes": [
-    {
-     "id": "orders",
-     "kind": "store",
-     "name": "orders",
-     "type": "Database table",
-     "purpose": "One row per order: customer, total and state.",
-     "sources": [
-      "src/api/models.py"
-     ]
-    },
-    {
-     "id": "lines",
-     "kind": "store",
-     "name": "order_lines",
-     "type": "Database table",
-     "purpose": "One row per product in an order.",
-     "sources": [
-      "src/api/models.py"
-     ]
-    }
-   ],
-   "edges": [
-    {
-     "from": "lines",
-     "to": "orders",
-     "label": "belongs to"
     }
    ]
   },

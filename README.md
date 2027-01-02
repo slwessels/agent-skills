@@ -4,7 +4,7 @@ Small, reviewed skills for AI coding agents (the `SKILL.md` format used by Claud
 
 | Skill | What it does |
 |---|---|
-| [architecture-docs](skills/architecture-docs/SKILL.md) | Creates and updates a project's C4-model architecture docs as one HTML page you drill down through (default depth 4, down to code), made by a bundled script from a small JSON model. Takes screenshots and your own styling |
+| [architecture-docs](skills/architecture-docs/SKILL.md) | Creates and updates a project's C4-model architecture docs as one HTML page you drill down through (default depth 4, down to code), made by a bundled script from a small JSON model. Draws a database from a schema file that [tbls](https://github.com/k1LoW/tbls) writes, if you install it. Takes screenshots and your own styling |
 | [capability-map](skills/capability-map/SKILL.md) | Draws a business capability map by layer, with a drill-down view per capability (parts and what is inside them, rules, requirements, screens linked to the journey map), with no build status, made by a bundled script from a small JSON model |
 | [journey-map](skills/journey-map/SKILL.md) | Links screenshots into user and customer journeys, each linked to the capability that shows it, as a pure reference, made by a bundled script from a small JSON model |
 | [build-progress](skills/build-progress/SKILL.md) | One private page that says what is built and tested, with gaps and open questions, on the same ids as the three maps, so the maps stay a pure reference. All four link to each other |

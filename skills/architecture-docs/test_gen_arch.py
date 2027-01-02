@@ -61,6 +61,8 @@ class Generator(unittest.TestCase):
 
     def test_depth_four_needs_a_code_view(self):
         def change(m):
+            for n in (n for lv in m["levels"] for n in lv["nodes"] if n.get("schema")):
+                del n["schema"], n["groups"]
             m["levels"] = [lv for lv in m["levels"] if lv["level"] < 4]
             for n in (n for lv in m["levels"] if lv["level"] == 3 for n in lv["nodes"] if n["kind"] == "component"):
                 n.pop("drill_to", None)
@@ -75,7 +77,8 @@ class Generator(unittest.TestCase):
                 for lv in m["levels"]:
                     for n in lv["nodes"]:
                         if n["id"] == box:
-                            n.pop("drill_to", None)
+                            for key in ("drill_to", "schema", "groups"):
+                                n.pop(key, None)
                 gone = {view} | {lv["id"] for lv in m["levels"] if lv.get("parent") == view}
                 m["levels"] = [lv for lv in m["levels"] if lv["id"] not in gone]
             done, docs = self.run_on(change)
@@ -94,6 +97,45 @@ class Generator(unittest.TestCase):
         done, _ = self.run_on(change)
         self.assertEqual(done.returncode, 1)
         self.assertIn("none of its components opens code", done.stderr)
+
+    def db(self, m):
+        return [n for lv in m["levels"] for n in lv["nodes"] if n.get("schema")][0]
+
+    def test_a_schema_draws_groups_tables_and_columns(self):
+        done, docs = self.run_on()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        page = (docs / "index.html").read_text(encoding="utf-8")
+        data = json.loads(page.split('<script type="application/json" id="data">')[1].split("</script>")[0])
+        self.assertEqual([n["name"] for n in data["levels"]["db-schema"]["nodes"]], ["Customers", "Catalogue", "Orders"])
+        orders = data["levels"]["db-g3"]
+        self.assertEqual(orders["level"], 4)
+        line = [t for t in orders["tables"] if t["name"] == "order_lines"][0]
+        keys = {c["name"]: (c["pk"], c.get("fk", {}).get("name")) for c in line["cols"]}
+        self.assertEqual(keys["order_id"], (True, "orders.id"))
+        self.assertEqual(keys["product_id"], (True, "products.id"))
+        self.assertIn("| order_id |", (docs / "README.md").read_text(encoding="utf-8"))
+
+    def test_without_groups_the_tables_are_grouped_by_their_keys(self):
+        done, docs = self.run_on(lambda m: self.db(m).pop("groups"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("and related", (docs / "README.md").read_text(encoding="utf-8"))
+
+    def test_groups_must_match_the_schema(self):
+        def change(m):
+            groups = self.db(m)["groups"]
+            groups[0]["tables"] = ["customers", "nope"]
+        done, docs = self.run_on(change)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("names table 'nope', which the schema does not have", done.stderr)
+        self.assertIn("table 'addresses' is in no group", done.stderr)
+        self.assertFalse((docs / "index.html").exists())
+
+    def test_a_bad_schema_file_is_refused(self):
+        for value, words in (("../../db.json", "db"), ("missing.schema.json", "missing"), ("architecture.json", "not a schema file")):
+            done, _ = self.run_on(lambda m: self.db(m).update(schema=value))
+            self.assertEqual(done.returncode, 1, value)
+            self.assertIn(words, done.stderr)
+            self.assertNotIn("Traceback", done.stderr)
 
     def test_check_writes_nothing(self):
         _, docs = self.run_on()

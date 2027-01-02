@@ -19,6 +19,9 @@ sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("diagram_kit", Path(__file__).with_name("kit.py"))
 THEME = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(THEME)
+_spec = importlib.util.spec_from_file_location("diagram_schema", Path(__file__).with_name("schema_view.py"))
+SCHEMA = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SCHEMA)
 
 KINDS = ("person", "system", "container", "component", "external", "store")
 MIDDLE = ("system", "container", "component")
@@ -156,7 +159,7 @@ def _check_nodes(lv, where, errs):
         if isinstance(nid, str) and ID_RE.match(nid):
             w = f"{where}, node '{nid}'"
         _keys(n, ("id", "kind", "name", "type", "purpose", "sources"),
-              ("drill_to", "screens", "capabilities", "no_code"), w, errs, ("built", "planned", "open"))
+              ("drill_to", "screens", "capabilities", "no_code", "schema", "groups"), w, errs, ("built", "planned", "open"))
         _check_extras(n, w, errs)
         if "id" in n:
             if not (isinstance(nid, str) and ID_RE.match(nid)):
@@ -321,12 +324,14 @@ def _rule_faults(nodes, edges):
     return out
 
 
-def problems(model):
-    """Every fault: the model rules first, then the size limits of each level."""
+def problems(model, generated=()):
+    """Every fault: the model rules first, then the size limits of each level. Views drawn from a database
+    schema are as large as the schema's groups, so the line limit is not theirs."""
     errs = validate(model)
     if errs:
         return errs
-    return [f"level '{lv['id']}': {m}" for lv in model["levels"] for m in _rule_faults(lv["nodes"], lv["edges"])]
+    return [f"level '{lv['id']}': {m}" for lv in model["levels"] if lv["id"] not in generated
+            for m in _rule_faults(lv["nodes"], lv["edges"])]
 
 
 # ---------------------------------------------------------------- the page
@@ -335,7 +340,7 @@ def _ordered(model):
     return sorted(range(len(model["levels"])), key=lambda i: (model["levels"][i]["level"], i))
 
 
-def _page_data(model, trace):
+def _page_data(model, trace, cards=None):
     levels, order = {}, []
     for idx in _ordered(model):
         lv = model["levels"][idx]
@@ -355,7 +360,14 @@ def _page_data(model, trace):
         edges = [{"a": e["from"], "b": e["to"], "l": e["label"]} for e in lv["edges"]]
         levels[lv["id"]] = {"title": lv["title"], "level": lv["level"], "parent": lv.get("parent"),
                             "nodes": nodes, "edges": edges}
+        if cards and lv["id"] in cards:
+            levels[lv["id"]]["tables"] = cards[lv["id"]]
+            for d in nodes:
+                d["k"] = "table"
         order.append(lv["id"])
+    for lid in {levels[c]["parent"] for c in (cards or {})}:
+        for d in levels[lid]["nodes"]:
+            d["k"] = "group"
     return {"project": model["project"], "depth": model["depth"], "order": order, "levels": levels}
 
 
@@ -393,6 +405,11 @@ aside{display:flex;flex-direction:column;gap:.8rem}
 .link{background:none;border:0;padding:.3rem 0;color:var(--link);cursor:pointer;text-align:left;text-decoration:underline}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
 .key{display:flex;flex-wrap:wrap;gap:.35rem .8rem;font-size:.78rem;color:var(--muted)}.key i{display:inline-block;width:14px;height:11px;border-radius:3px;margin-right:.3rem;border:1px solid var(--line)}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:.7rem;padding:0 .7rem .7rem;align-items:start}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;min-width:0;scroll-margin-top:7.5rem}.tcard.sel{border-color:var(--mark);box-shadow:0 0 0 2px var(--mark)}
+.tcard h3{margin:0 0 .4rem;font-size:1rem}.tcard p{margin:.3rem 0;font-size:.85rem}.tcard th,.tcard td{padding:.3rem .45rem;font-size:.8rem}.tcard .table table{min-width:0}
+.tcard .link{padding:0}.tcard summary{cursor:pointer;font-size:.82rem;min-height:32px;padding-top:.4rem}.tcard h4{margin:.5rem 0 .2rem;font-size:.75rem}.tcard ul{margin:0;padding-left:1.1rem;font-size:.78rem}
+.key1{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 .3rem;margin-right:.3rem;font-size:.7rem;font-weight:700}
 @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}"""
 
 SCRIPT = r"""<script type="application/json" id="data">@@DATA@@</script>
@@ -401,7 +418,7 @@ SCRIPT = r"""<script type="application/json" id="data">@@DATA@@</script>
 "use strict";
 var D=JSON.parse(document.getElementById("data").textContent),V=D.levels,P=window.diagramPictures;
 var $=function(i){return document.getElementById(i)};
-var KIND={person:"Person",system:"Software system",container:"Container",component:"Component",external:"Outside system",store:"Data store"};
+var KIND={person:"Person",system:"Software system",container:"Container",component:"Component",external:"Outside system",store:"Data store",group:"Table group",table:"Table"};
 var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 var cur=null,curSel=null,nodes={},timer=null;
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
@@ -428,7 +445,7 @@ function scene(id){
 var measure=document.createElement("canvas").getContext("2d");
 function textWidth(t,size,weight){if(!measure)return t.length*size*.56;measure.font=weight+" "+size+"px "+getComputedStyle(document.body).fontFamily;return measure.measureText(t).width}
 function wrap(t,max,size,weight,lines){var words=String(t).split(/\s+/),out=[],c="";
- words.forEach(function(w){while(textWidth(w,size,weight)>max&&w.length>2){var k=w.length-1;while(k>1&&textWidth(w.slice(0,k),size,weight)>max)k--;if(c){out.push(c);c=""}out.push(w.slice(0,k));w=w.slice(k)}
+ words.forEach(function(w){while(textWidth(w,size,weight)>max&&w.length>2){var k=w.length-1;while(k>1&&textWidth(w.slice(0,k),size,weight)>max)k--;var u=w.lastIndexOf("_",k-1);if(u>0)k=u+1;if(c){out.push(c);c=""}out.push(w.slice(0,k));w=w.slice(k)}
   var next=c?c+" "+w:w;if(c&&textWidth(next,size,weight)>max){out.push(c);c=w}else c=next});
  if(c)out.push(c);if(out.length>lines){out.length=lines;out[lines-1]=out[lines-1].replace(/.{0,2}$/,"")+"\u2026"}return out}
 
@@ -526,6 +543,7 @@ function about(n,group){var h=n.d?"<p>"+esc(n.d)+"</p>":"";
 function select(gid,scroll){
  curSel=gid;var it=nodes[gid],box=$("sel");
  Array.prototype.forEach.call($("dia").querySelectorAll(".node"),function(g){g.classList.toggle("sel",g.getAttribute("data-id")===gid)});
+ Array.prototype.forEach.call($("tables").querySelectorAll(".tcard"),function(c){c.classList.toggle("sel",c.id==="t-"+gid)});
  if(!it){box.innerHTML='<h3>Selected</h3><p class="small">Point at, tab to or tap a box to see its details here.</p>';return}
  var n=it.n,sc=current,h="<h3>"+esc(n.name)+'</h3><p class="small">'+esc(KIND[n.k])+" \u00b7 "+esc(n.type)+"</p>";
  if(n.to&&!it.ghost)h+='<p><button type="button" class="btn" data-go="'+esc(hash(n.to))+'">Zoom into '+esc(n.name)+"</button></p>";
@@ -537,6 +555,16 @@ function select(gid,scroll){
  box.innerHTML=h;window.diagramFill(box);
  if(scroll&&matchMedia("(max-width:980px)").matches)box.scrollIntoView({block:"nearest"})}
 
+/* the columns of each table in a schema view, under the diagram */
+function cards(list){return '<div class="tcards">'+list.map(function(t){
+ function go(x){return '<button type="button" class="link" data-go="'+esc(x.to)+'">'+esc(x.name)+"</button>"}
+ var rows=t.cols.map(function(c){return "<tr><td><b>"+esc(c.name)+"</b>"+(c.note?'<div class="small">'+esc(c.note)+"</div>":"")+"</td><td><code>"+esc(c.type)+"</code>"+(c.null?' <span class="small">or empty</span>':"")+"</td><td>"+(c.pk?'<span class="key1">PK</span>':"")+(c.uq?'<span class="key1">unique</span>':"")+(c.fk?"&#8594; "+go(c.fk):"")+"</td></tr>"}).join("");
+ var more=[["Checks",t.checks],["Triggers",t.triggers],["Indexes",t.indexes]].filter(function(x){return x[1].length});
+ return '<div class="tcard" id="t-'+esc(t.id)+'"><h3>'+esc(t.name)+(t.view?' <span class="small">view</span>':"")+"</h3>"+(t.comment?"<p>"+esc(t.comment)+"</p>":"")
+  +'<div class="table"><table><tr><th>Column</th><th>Type</th><th>Key</th></tr>'+rows+"</table></div>"
+  +(t.used.length?'<p class="small">Used by '+t.used.map(go).join(", ")+"</p>":"")
+  +(more.length?"<details><summary>"+more.map(function(x){return x[1].length+" "+x[0].toLowerCase()}).join(", ")+"</summary>"+more.map(function(x){return "<h4>"+x[0]+"</h4><ul>"+x[1].map(function(s){return "<li><code>"+esc(s)+"</code></li>"}).join("")+"</ul>"}).join("")+"</details>":"")+"</div>"}).join("")+"</div>"}
+
 var current=null;
 function render(anim){
  var v=V[cur],pn=parentNode(cur),dia=$("dia");nodes={};
@@ -544,6 +572,7 @@ function render(anim){
  v.nodes.forEach(function(n){nodes[n.id]={id:n.id,n:n}});
  current=scene(cur);current.list.forEach(function(x){nodes[x.id]=x});
  dia.className="";dia.style.cssText="";dia.innerHTML=draw(current,W);
+ $("tables").innerHTML=v.tables?cards(v.tables):"";
  if(anim&&!reduce){void dia.offsetWidth;dia.className="zoomin"}
  var t=trail(cur);
  $("bar").innerHTML=t.map(function(id,i){var name=i?parentNode(id).name:V[id].title;return (i?'<span aria-hidden="true">\u203a</span>':"")+'<button type="button"'+(i===t.length-1?' aria-current="page"':"")+' data-go="'+esc(hash(id))+'">'+esc(name)+"</button>"}).join("")
@@ -561,10 +590,11 @@ function render(anim){
  Array.prototype.forEach.call(dia.querySelectorAll(".node"),function(g){var id=g.getAttribute("data-id"),n=nodes[id].n,zoom=n.to&&!nodes[id].ghost;
   g.addEventListener("pointerenter",function(ev){if(ev.pointerType==="mouse")select(id)});
   g.addEventListener("focus",function(){select(id)});
-  function act(){if(zoom)go(hash(n.to),g);else select(id,true)}
+  function act(){if(zoom)go(hash(n.to),g);else{var card=$("t-"+id);select(id,!card);if(card)card.scrollIntoView({block:"nearest"})}}
   g.addEventListener("click",act);
   g.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();act()}})});
- select(curSel&&nodes[curSel]?curSel:null)}
+ select(curSel&&nodes[curSel]?curSel:null);
+ var card=curSel&&$("t-"+curSel);if(card)card.scrollIntoView({block:"nearest"})}
 
 function go(target,g){
  if(timer){clearTimeout(timer);timer=null}
@@ -587,7 +617,7 @@ else addEventListener("resize",size);
 </script>"""
 
 
-def render_html(model, theme=None, screens=None, linked=False, trace=None):
+def render_html(model, theme=None, screens=None, linked=False, trace=None, cards=None):
     theme = theme or THEME.load(Path("."), None)
     screens = screens if screens is not None else {f: f for f in screen_files(model)}
     trace = trace or THEME.load_trace(None)
@@ -598,10 +628,10 @@ def render_html(model, theme=None, screens=None, linked=False, trace=None):
     header += THEME.extra_links(model, trace.get("maps", {}))
     body = ('<div class="layout"><section class="stage"><div class="title" id="vtitle" aria-live="polite"></div><div id="dia">'
             '<noscript><p>This page draws its diagram with a script. README.md next to it has the same facts as text.</p>'
-            '</noscript></div></section><aside><div class="card" id="sel"></div><div class="card" id="about"></div></aside></div>')
+            '</noscript></div><div id="tables"></div></section><aside><div class="card" id="sel"></div><div class="card" id="about"></div></aside></div>')
     foot = f"Reference as of {THEME.esc(model['last_checked']['date'])}." + (
         " Screenshots load from the files next to this page." if linked and screens else "")
-    script = SCRIPT.replace("@@DATA@@", THEME.embed(_page_data(model, trace)))
+    script = SCRIPT.replace("@@DATA@@", THEME.embed(_page_data(model, trace, cards)))
     return THEME.page(f"{title} architecture", theme, header, "", body, foot, CSS, screens, script,
                       "architecture", trace.get("maps"))
 
@@ -619,7 +649,11 @@ def _md(s):
     return s
 
 
-def render_readme(model, linked=False):
+def _cell(s):
+    return _md(s).replace("|", "\\|")
+
+
+def render_readme(model, linked=False, cards=None):
     lc = model["last_checked"]
     last = f"Last checked against commit {lc['commit']} on {lc['date']}"
     levels = [model["levels"][i] for i in _ordered(model)]
@@ -649,6 +683,12 @@ def render_readme(model, linked=False):
             if n.get("no_code"):
                 line += f" No code view: {_md(n['no_code'])}"
             out.append(line)
+        for t in (cards or {}).get(lv["id"], []):
+            out += ["", f"### {_md(t['name'])}", "", "| Column | Type | Key |", "|---|---|---|"]
+            for c in t["cols"]:
+                key = ", ".join(x for x in ("PK" if c["pk"] else "", "unique" if c["uq"] else "",
+                                            "to " + c["fk"]["name"] if c.get("fk") else "") if x)
+                out.append(f"| {_cell(c['name'])} | {_cell(c['type'])}{' or empty' if c['null'] else ''} | {_cell(key)} |")
         if lv["edges"]:
             out += ["", "Connections:", ""]
             for e in lv["edges"]:
@@ -684,7 +724,12 @@ def main(argv):
         model = json.loads(src.read_text(encoding="utf-8"))
     except (ValueError, OSError, RecursionError) as e:
         return _fail([f"{src} is not valid JSON: {str(e)[:120]}"])
-    msgs = problems(model)
+    written = model
+    try:
+        model, cards, generated = SCHEMA.expand(model, folder, THEME.asset)
+    except ValueError as e:
+        return _fail(str(e).split("\n"))
+    msgs = problems(model, generated)
     if msgs:
         return _fail(msgs)
     if check_only:
@@ -700,8 +745,9 @@ def main(argv):
             if trace["capabilities"] and c not in trace["capabilities"]]
     if lost:
         return _fail(lost)
-    page, readme = render_html(model, theme, screens, link, trace), render_readme(model, link and bool(screens))
-    for line in THEME.leftovers(model):
+    page = render_html(model, theme, screens, link, trace, cards)
+    readme = render_readme(model, link and bool(screens), cards)
+    for line in THEME.leftovers(written):
         print(f"gen_arch: check {line}", file=sys.stderr)
     if model["depth"] < 4:
         print(f"gen_arch: check depth is {model['depth']}, so the code level (4) is left out; "
